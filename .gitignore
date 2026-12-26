@@ -27,3 +27,8 @@ package-lock.json
 etc
 test-results/
 playwright-report/
+
+.venv/
+__pycache__/
+*.py[cod]
+instance/

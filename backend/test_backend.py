@@ -1,0 +1,111 @@
+from tempfile import TemporaryDirectory
+import unittest
+
+from . import create_app
+
+FIELDS = [
+    {"name": "title", "type": "text", "required": True},
+    {"name": "price", "type": "number", "required": True},
+    {"name": "available", "type": "boolean", "default": True},
+    {"name": "sku", "type": "integer", "unique": True},
+]
+ITEM = {"title": "Озеро", "price": 25.5, "sku": 5}
+
+
+class SiteTest(unittest.TestCase):
+    def setUp(self):
+        folder = TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.config = {"TESTING": True, "DATABASE": folder.name + "/sites.db"}
+        self.client = create_app(self.config).test_client()
+        self.site, self.headers = self.create()
+        self.schema = self.site + "/tables/tours"
+        self.path = self.site + "/data/tours"
+
+    def create(self):
+        result = self.client.post("/api/sites", json={})
+        self.assertEqual(result.status_code, 201)
+        site = "/api/sites/" + result.json["id"]
+        auth = {"Authorization": "Bearer " + result.json["key"]}
+        response = self.client.post(site + "/tables", headers=auth,
+                                    json={"name": "tours", "fields": FIELDS})
+        self.assertEqual(response.status_code, 201)
+        return site, auth
+
+    def send(self, method, path, status, data=None, public=False):
+        result = self.client.open(path, method=method, headers={} if public else self.headers,
+                                  json=data if method == "GET" else data or {})
+        self.assertEqual(result.status_code, status, result.get_data(as_text=True))
+        return result.json if result.is_json else None
+
+    def test_persistence_crud(self):
+        record = self.send("POST", self.path, 201, ITEM)
+        self.assertIs(record["available"], True)
+        self.client = create_app(self.config).test_client()
+        item = self.path + "/1"
+        self.assertEqual(self.send("GET", item, 200), record)
+        self.send("PATCH", item, 200, {"available": False})
+        self.assertIs(self.send("GET", item, 200)["available"], False)
+        self.send("PUT", item, 400, {"available": False})
+        self.assertEqual(self.send("PUT", item, 200, ITEM), record)
+        self.send("DELETE", item, 204)
+        self.send("GET", item, 404)
+        self.send("PATCH", item, 404, ITEM)
+
+    def test_isolation(self):
+        other, _ = self.create()
+        self.send("GET", other, 401)
+        self.send("DELETE", other + "/tables/tours", 401)
+        self.send("POST", other + "/data/tours", 403, ITEM)
+        self.send("DELETE", self.site, 401, public=True)
+        self.send("DELETE", self.site, 204)
+        self.send("GET", self.path, 404)
+
+    def test_public_grants_and_pause(self):
+        self.send("GET", self.path, 403, public=True)
+        self.send("POST", self.path, 403, ITEM, True)
+        self.send("PATCH", self.schema, 200, {"writable": True})
+        self.assertEqual(self.send("POST", self.path, 201, ITEM, True), {"created": True})
+        self.send("GET", self.path, 403, public=True)
+        self.send("PATCH", self.schema, 200, {"readable": True, "writable": False})
+        self.assertEqual(self.send("GET", self.path, 200, public=True)["total"], 1)
+        self.send("PATCH", self.path + "/1", 403, ITEM, True)
+        self.send("DELETE", self.path + "/1", 403, public=True)
+        self.send("PATCH", self.site, 200, {"enabled": False})
+        self.send("GET", self.path, 403, public=True)
+        self.send("GET", self.path, 200)
+        self.send("PATCH", self.site, 200, {"enabled": True})
+        self.send("GET", self.path, 200, public=True)
+
+    def test_validation(self):
+        for bad in [dict(price=True), dict(available=0), dict(sku=1.5),
+                    dict(price=None), dict(id=45), dict(title="   ")]:
+            self.send("POST", self.path, 400, {**ITEM, **bad})
+        for schema in [{"fields": []}, {"fields": [*FIELDS, FIELDS[0]]},
+                       {"name": "bad name"}, {"name": "id"}, {"writable": "false"}]:
+            self.send("PATCH", self.schema, 400, schema)
+        self.assertEqual(self.client.post("/api/sites").status_code, 415)
+        self.send("POST", self.path, 201, ITEM)
+        self.send("POST", self.path, 409, ITEM)
+
+    def test_migration_and_rollback(self):
+        self.send("POST", self.path, 201, ITEM)
+        self.send("POST", self.path, 201, {**ITEM, "sku": 6})
+        self.send("PATCH", self.schema, 409, {"fields": FIELDS[:-1]})
+        extra = {"name": "tag", "type": "text", "default": "Alps"}
+        self.send("PATCH", self.schema, 409, {"fields": [*FIELDS, dict(extra, unique=True)]})
+        self.assertEqual(self.send("GET", self.path, 200)["total"], 2)
+        self.send("PATCH", self.schema, 200, {"fields": [*FIELDS, extra], "name": "trips"})
+        self.send("GET", self.path, 404)
+        self.assertEqual(self.send("GET", self.site + "/data/trips/1", 200)["tag"], "Alps")
+        self.send("DELETE", self.site + "/tables/trips", 204)
+        self.assertFalse(self.send("GET", self.site, 200)["tables"])
+
+    def test_search_sort_pagination(self):
+        for i in range(4):
+            self.send("POST", self.path, 201, dict(ITEM, sku=i, title="Tour " + str(i)))
+        result = self.send("GET", self.path + "?q=tour&sort=sku&order=asc&limit=1&offset=2", 200)
+        self.assertEqual(result["items"][0]["sku"], 2)
+        self.assertEqual(result["total"], 4)
+        self.send("GET", self.path + "?sort=missing", 400)
+        self.send("GET", self.path + "?limit=0", 400)
