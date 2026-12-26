@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Bold, Underline, Strikethrough, RemoveFormatting, EyeOff, Eye } from 'lucide-react';
+import { Bold, Underline, Strikethrough, RemoveFormatting, House, Trash2, EyeOff, Eye } from 'lucide-react';
 import { useEditor } from '../../context/useEditor';
 import {
   url,
@@ -18,14 +18,20 @@ import { StyleFields } from './StyleFields';
 
 export function RightSidebar() {
   const m = useEditor(),
-    { t, selected: n } = m;
+    { t, selected: n, tab } = m;
   return (
     <>
       <div className="tabs">
-        <strong>{t('Design', 'Дизайн')}</strong>
+        {(['design', 'page'] as const).map((id, i) => (
+          <Button key={id} className={id === tab ? 'under' : ''} onClick={() => m.setTab(id)}>
+            {i ? t('Page', 'Страница') : t('Design', 'Дизайн')}
+          </Button>
+        ))}
       </div>
-      <div className="sideBody" key={n?.id}>
-        {n ? (
+      <div className="sideBody" key={tab === 'page' ? m.page.id : n?.id}>
+        {tab === 'page' ? (
+          <PageSettings />
+        ) : n ? (
           <Properties />
         ) : (
           <div className="hint">
@@ -184,6 +190,23 @@ function Properties() {
         )}
         {['a', 'button'].includes(n.tag) && (
           <>
+            <select
+              aria-label="Link to"
+              value={n.attributes.page ?? ''}
+              onChange={(e) => attr('page', e.target.value)}
+            >
+              <option value="">{t('Link to…', 'Переход…')}</option>
+              {project.pages.map((q) => (
+                <option key={q.id} value={q.id}>
+                  {q.name}
+                </option>
+              ))}
+            </select>
+            {n.attributes.page && !project.pages.some((q) => q.id === n.attributes.page) && (
+              <Button className="danger" onClick={() => attr('page', '')}>
+                {t('Clear broken link', 'Удалить нерабочую ссылку')}
+              </Button>
+            )}
             {!n.attributes.page && n.tag === 'a' && (
               <Address label="URL" value={n.attributes.href ?? ''} commit={(v) => attr('href', v)} />
             )}
@@ -202,5 +225,82 @@ function Properties() {
       </Section>
       <StyleFields text={isText(n)} />
     </>
+  );
+}
+function PageSettings() {
+  const m = useEditor(),
+    { project: p, page: q, t, store } = m;
+  const [draft, setPath] = useState<string>();
+  const path = draft ?? q.path;
+  const valid =
+    /^\/[a-z0-9_-]+(\/[a-z0-9_-]+)*$/.test(path) &&
+    !p.pages.some((page) => page !== q && page.path === path) &&
+    (p.home !== q.id || path !== '/404');
+  return (
+    <Section name={t('Page settings', 'Свойства страницы')} open>
+      <label>
+        {t('Name', 'Имя')}
+        <input
+          key={q.name}
+          defaultValue={q.name}
+          onBlur={(e) => {
+            const name = e.target.value.trim() || q.name;
+            e.target.value = name;
+            if (q.name !== name) m.updatePage({ name });
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.currentTarget.blur();
+          }}
+        />
+      </label>
+      <label>
+        URL {p.home === q.id ? '( / )' : ''}
+        <input
+          value={path}
+          onChange={(e) => setPath(e.target.value)}
+          onBlur={() => {
+            if (valid && q.path !== path) {
+              m.updatePage({ path });
+              setPath(undefined);
+            }
+          }}
+        />
+      </label>
+      {!valid && (
+        <span className="danger">
+          {t('Use a unique path like /blog/post', 'Нужен уникальный путь вида /blog/post')}
+        </span>
+      )}
+      <label>
+        SEO title
+        <input value={q.title} onChange={(e) => m.updatePage({ title: e.target.value }, 'title')} />
+      </label>
+      <label>
+        SEO description
+        <textarea
+          value={q.description}
+          onChange={(e) => m.updatePage({ description: e.target.value }, 'desc')}
+        />
+      </label>
+      <Button
+        disabled={p.home === q.id || q.path === '/404'}
+        onClick={() => store.edit((project) => ({ ...project, home: q.id }))}
+      >
+        <House />
+        {t('Set as home', 'Сделать главной')}
+      </Button>
+      <Button
+        className="danger"
+        disabled={p.home === q.id}
+        onClick={() => {
+          if (!confirm(t('Delete this page?', 'Удалить страницу?'))) return;
+          store.edit((project) => ({ ...project, pages: project.pages.filter((a) => a.id !== q.id) }));
+          m.visit(p.home);
+        }}
+      >
+        <Trash2 />
+        {t('Delete page', 'Удалить страницу')}
+      </Button>
+    </Section>
   );
 }

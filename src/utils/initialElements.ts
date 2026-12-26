@@ -1,7 +1,7 @@
 import type { ElementNode, ElementStyles, SupportedTag } from '../types/editor.ts';
-
+import { cloneNodeWithFreshIds } from './treeUtils.ts';
 import { generateId } from './elementPresets.ts';
-import { newProject } from './projects.ts';
+import { newProject, newPage } from './projects.ts';
 
 function block(
   tag: SupportedTag,
@@ -32,9 +32,11 @@ const button: ElementStyles = {
 };
 export function starter() {
   const p = newProject('Terra Travel');
-  const home = p.pages[0];
-  function link(name: string, text: string, styles: ElementStyles, mobile?: ElementStyles) {
-    return { ...block('a', name, styles, text, mobile), attributes: {} };
+  const home = p.pages[0],
+    places = newPage('Destinations', '/destinations'),
+    about = newPage('About', '/about');
+  function link(name: string, text: string, page: string, styles: ElementStyles, mobile?: ElementStyles) {
+    return { ...block('a', name, styles, text, mobile), attributes: { page } };
   }
   const cards = [
     ['alps', 'Yosemite', 'United States'],
@@ -71,6 +73,7 @@ export function starter() {
         link(
           'All destinations',
           'View all  ↗',
+          places.id,
           { fontSize: '19px', fontWeight: '500' },
           { fontSize: '14px' },
         ),
@@ -110,6 +113,7 @@ export function starter() {
         link(
           'Wordmark',
           'Terra.',
+          home.id,
           { fontFamily: serif, fontSize: '45px', lineHeight: '1', letterSpacing: '-2px' },
           { fontSize: '32px' },
         ),
@@ -118,15 +122,16 @@ export function starter() {
           'Menu',
           { ...row, gap: '43px', fontSize: '18px', fontWeight: '500' },
           [
-            link('Home', 'Home', {}, { display: 'none' }),
-            link('Destinations', 'Destinations', {}),
-            link('About', 'About', {}),
+            link('Home', 'Home', home.id, {}, { display: 'none' }),
+            link('Destinations', 'Destinations', places.id, {}),
+            link('About', 'About', about.id, {}),
           ],
           { gap: '16px', fontSize: '14px' },
         ),
         link(
           'Plan trip',
           'Plan a trip  ↗',
+          about.id,
           { ...button, backgroundColor: '#18362c', color: '#ffffff' },
           { display: 'none' },
         ),
@@ -175,6 +180,7 @@ export function starter() {
         link(
           'Explore button',
           'Explore destinations   →',
+          places.id,
           { ...button, color: '#19332c', backgroundColor: '#ffffff', padding: '20px 34px' },
           { fontSize: '15px' },
         ),
@@ -183,9 +189,28 @@ export function starter() {
     ),
     collection,
   ];
+  places.nodes = [cloneNodeWithFreshIds(collection, false)];
+  about.nodes = [
+    block('main', 'About', { padding: '10%', backgroundColor: '#fcfbf7' }, [
+      block('h1', 'Title', { fontFamily: serif, fontSize: '64px' }, 'About Terra.'),
+      block(
+        'p',
+        'Intro',
+        { fontSize: '24px' },
+        'We plan small-group journeys through the mountains and along the coast.',
+      ),
+      link('Contact', 'Plan your trip →', places.id, {
+        ...button,
+        margin: '32px 0',
+        backgroundColor: '#18362c',
+        color: '#ffffff',
+      }),
+    ]),
+  ];
+  p.pages.push(places, about);
   p.footer = [
     block('footer', 'Footer', { backgroundColor: '#18362c', color: '#ffffff', padding: '40px 6%' }, [
-      link('Back home', '© Terra Travel', { fontSize: '18px' }),
+      link('Back home', '© Terra Travel', home.id, { fontSize: '18px' }),
     ]),
   ];
   return p;

@@ -2,7 +2,7 @@ import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { Moon, Sun, PanelLeft, PanelRight, ChevronRight, Lock } from 'lucide-react';
 import { EditorContext, useModel, type Translate } from './context/useEditor';
 import { useWorkspace, type Store } from './context/workspace';
-
+import { Dashboard } from './components/Dashboard';
 import { Header } from './components/layout/Header';
 import { LeftSidebar } from './components/sidebar/LeftSidebar';
 import { RightSidebar } from './components/sidebar/RightSidebar';
@@ -55,7 +55,7 @@ export default function App({ initial }: { initial: Workspace }) {
   const props = { store, t, notify, settings };
   return (
     <>
-      <Editor {...props} />
+      {store.item ? <Editor key={store.item.project.id} {...props} /> : <Dashboard {...props} />}
       {message && (
         <div role="status" className="toast">
           {message}

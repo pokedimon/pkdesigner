@@ -1,8 +1,8 @@
 import { useLayoutEffect, useState } from 'react';
-import { RotateCcw, Keyboard } from 'lucide-react';
+import { Download, Folder, Plus, RotateCcw, Keyboard, History } from 'lucide-react';
 import { useEditor } from '../context/useEditor';
 import { Button, Modal, TextDialog } from './common/UI';
-import { devices } from '../utils/projects';
+import { download, devices } from '../utils/projects';
 
 const commands = [
   ['copy', 'Copy', 'Копировать', 'Ctrl+C'],
@@ -124,6 +124,14 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
           submit={(name) => m.update(selected.id, { name })}
         />
       )}
+      {dialog === 'newPage' && (
+        <TextDialog
+          title={t('New page', 'Новая страница')}
+          t={t}
+          close={close}
+          submit={(name) => m.addPage(name)}
+        />
+      )}
       {dialog === 'devices' && (
         <Modal title={t('Canvas & breakpoints', 'Холст и разрешения')} close={close}>
           <Devices />
@@ -146,6 +154,46 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
             <Keyboard />
             {t('Commands', 'Команды')} Ctrl+K
           </Button>
+          <Button onClick={() => show('versions')}>
+            <History />
+            {t('Version history', 'История версий')}
+          </Button>
+          <Button onClick={() => download(p)}>
+            <Download />
+            {t('Export JSON', 'Экспорт JSON')}
+          </Button>
+          <Button
+            onClick={() => {
+              history.replaceState(null, '', location.pathname);
+              store.open();
+            }}
+          >
+            <Folder />
+            {t('All projects', 'Все проекты')}
+          </Button>
+        </Modal>
+      )}
+      {dialog === 'versions' && (
+        <Modal title={t('Version history', 'История версий')} close={close}>
+          <Button className="primary" onClick={store.snapshot}>
+            <Plus />
+            {t('Create snapshot', 'Создать снимок')}
+          </Button>
+          {store.item.versions.map(({ time, project }, i) => (
+            <div className="line" key={i}>
+              {new Date(time).toLocaleString()}
+              <Button
+                onClick={() => {
+                  store.edit(() => project);
+                  m.select();
+                  close();
+                }}
+              >
+                <RotateCcw />
+                {t('Restore', 'Восстановить')}
+              </Button>
+            </div>
+          ))}
         </Modal>
       )}
       {dialog === 'fonts' && (
@@ -176,7 +224,7 @@ function Actions({ palette = false }) {
     ['undo', 'Undo', 'Отмена', 'Ctrl+Z', m.store.undo],
     ['redo', 'Redo', 'Повтор', 'Ctrl+Y', m.store.redo],
     ['devices', 'Canvas settings', 'Холст', '', () => m.show('devices')],
-
+    ['versions', 'Versions', 'Версии', '', () => m.show('versions')],
     [
       'insert',
       'Insert',

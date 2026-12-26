@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Layers,
   Plus,
+  Files,
   ChevronRight,
   ChevronDown,
   Search,
@@ -17,6 +18,9 @@ import {
   EyeOff,
   Lock,
   Unlock,
+  File,
+  House,
+  Settings2,
   PanelBottom,
   Columns2,
   Square,
@@ -24,6 +28,7 @@ import {
   Heading1,
   Heading2,
   AlignLeft,
+  Copy,
   ArrowLeft,
 } from 'lucide-react';
 import { useEditor, type Panel } from '../../context/useEditor';
@@ -66,7 +71,10 @@ export function LeftSidebar() {
   const m = useEditor(),
     { t, panel, setPanel } = m;
   const [search, query] = useState('');
-  const tabs: [Panel, string, typeof Plus][] = [['layers', t('Layers', 'Слои'), Layers]];
+  const tabs: [Panel, string, typeof Plus][] = [
+    ['layers', t('Layers', 'Слои'), Layers],
+    ['pages', t('Pages', 'Страницы'), Files],
+  ];
   return (
     <>
       <div className="tabs">
@@ -95,70 +103,171 @@ export function LeftSidebar() {
         </Button>
       </div>
       <div className="sideBody">
-        <label className="search">
-          <Search size={15} />
-          <input
-            value={search}
-            onChange={(e) => query(e.target.value)}
-            placeholder={
-              panel === 'layers' ? t('Search layers', 'Найти слой') : t('Search elements', 'Найти элемент')
-            }
-          />
-        </label>
-        {panel === 'layers' ? (
-          <div className="tree" {...dropZone(m)}>
-            <div className="line">
-              <strong>{t('Layers', 'Слои')}</strong>
-              <Button
-                title={t('Add element', 'Добавить элемент')}
-                onClick={() => {
-                  setPanel('insert');
-                  query('');
-                }}
-              >
-                <Plus size={15} />
-              </Button>
-            </div>
-            {m.nodes.map((n) => (
-              <Layer key={n.id} n={n} depth={0} search={search.toLowerCase()} />
-            ))}
-            {!m.nodes.length && <p className="hint">{t('Drag elements here', 'Перетащите элементы сюда')}</p>}
-          </div>
+        {panel === 'pages' ? (
+          <Pages />
         ) : (
-          ['Layout', 'Typography', 'Controls', 'Media'].map((cat, i) => {
-            const items = ELEMENT_PRESETS.map((preset, j) => ({ preset, j })).filter(
-              ({ preset, j }) =>
-                preset.category === cat &&
-                (preset.title + labels[j]).toLowerCase().includes(search.toLowerCase()),
-            );
-            return (
-              !!items.length && (
-                <div className="library" key={cat}>
-                  <strong>{t(cat, ['Структура', 'Текст', 'Элементы управления', 'Медиа'][i])}</strong>
-                  <div>
-                    {items.map(({ preset, j }) => {
-                      const Icon = icons[j];
-                      return (
-                        <Button
-                          draggable
-                          key={j}
-                          onDragStart={(e) => start(e, 'add:' + j)}
-                          onDragEnd={clearDrop}
-                          onClick={() => m.insert([preset.createNode()], m.into)}
-                        >
-                          <Icon />
-                          {t(preset.title, labels[j])}
-                        </Button>
-                      );
-                    })}
-                  </div>
+          <>
+            {panel === 'layers' && (
+              <div className="pageRow">
+                <Button onClick={() => setPanel('pages')}>
+                  {m.page.id === m.project.home ? <House /> : <File />}
+                  {m.page.name}
+                  <ChevronDown size={14} />
+                </Button>
+                <Button
+                  title={t('Page settings', 'Свойства страницы')}
+                  onClick={() => {
+                    m.setRight(true);
+                    m.setTab('page');
+                  }}
+                >
+                  <Settings2 />
+                </Button>
+              </div>
+            )}
+            <label className="search">
+              <Search size={15} />
+              <input
+                value={search}
+                onChange={(e) => query(e.target.value)}
+                placeholder={
+                  panel === 'layers'
+                    ? t('Search layers', 'Найти слой')
+                    : t('Search elements', 'Найти элемент')
+                }
+              />
+            </label>
+            {panel === 'layers' ? (
+              <div className="tree" {...dropZone(m)}>
+                <div className="line">
+                  <strong>{t('Layers', 'Слои')}</strong>
+                  <Button
+                    title={t('Add element', 'Добавить элемент')}
+                    onClick={() => {
+                      setPanel('insert');
+                      query('');
+                    }}
+                  >
+                    <Plus size={15} />
+                  </Button>
                 </div>
-              )
-            );
-          })
+                {m.nodes.map((n) => (
+                  <Layer key={n.id} n={n} depth={0} search={search.toLowerCase()} />
+                ))}
+                {!m.nodes.length && (
+                  <p className="hint">{t('Drag elements here', 'Перетащите элементы сюда')}</p>
+                )}
+              </div>
+            ) : (
+              ['Layout', 'Typography', 'Controls', 'Media'].map((cat, i) => {
+                const items = ELEMENT_PRESETS.map((preset, j) => ({ preset, j })).filter(
+                  ({ preset, j }) =>
+                    preset.category === cat &&
+                    (preset.title + labels[j]).toLowerCase().includes(search.toLowerCase()),
+                );
+                return (
+                  !!items.length && (
+                    <div className="library" key={cat}>
+                      <strong>{t(cat, ['Структура', 'Текст', 'Элементы управления', 'Медиа'][i])}</strong>
+                      <div>
+                        {items.map(({ preset, j }) => {
+                          const Icon = icons[j];
+                          return (
+                            <Button
+                              draggable
+                              key={j}
+                              onDragStart={(e) => start(e, 'add:' + j)}
+                              onDragEnd={clearDrop}
+                              onClick={() => m.insert([preset.createNode()], m.into)}
+                            >
+                              <Icon />
+                              {t(preset.title, labels[j])}
+                            </Button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )
+                );
+              })
+            )}
+          </>
         )}
       </div>
     </>
+  );
+}
+function Pages() {
+  const m = useEditor(),
+    { t, project: p, page, store } = m;
+  return (
+    <div className="pages">
+      <div className="line">
+        <b>{t('Site pages', 'Страницы сайта')}</b>
+        <Button
+          title={t('Add page', 'Добавить страницу')}
+          className="active"
+          onClick={() => m.show('newPage')}
+        >
+          <Plus />
+        </Button>
+      </div>
+      {p.pages.map((q) => (
+        <div key={q.id} className={'pageItem ' + (q === page ? 'active' : '')}>
+          <Button
+            onClick={() => {
+              m.visit(q.id);
+              m.setRight(true);
+              m.setTab('page');
+            }}
+          >
+            {q.id === p.home ? <House /> : <File />}
+            <span>
+              {q.name}
+              <small>{q.id === p.home ? '/' : q.path}</small>
+            </span>
+          </Button>
+          <Button
+            title={t('Duplicate page', 'Дублировать страницу')}
+            onClick={() => m.addPage(q.name + ' (2)', q)}
+          >
+            <Copy size={14} />
+          </Button>
+        </div>
+      ))}
+      {!p.pages.some((q) => q.path === '/404') && (
+        <Button onClick={() => m.addPage('404', undefined, '/404')}>
+          <Plus />
+          404
+        </Button>
+      )}
+      <p className="hint">{t('Shared across pages', 'Общие для всех страниц')}</p>
+      {(['header', 'footer'] as const).map((tag) => (
+        <Button
+          key={tag}
+          onClick={() => {
+            const old = p[tag][0];
+            if (old) {
+              m.select(old.id);
+              m.setPanel('layers');
+              return;
+            }
+            const node = {
+              ...ELEMENT_PRESETS[3].createNode(),
+              tag,
+              name: tag === 'header' ? 'Header' : 'Footer',
+            };
+            store.edit((project) => ({ ...project, [tag]: [node] }));
+            m.select(node.id);
+            m.setPanel('layers');
+          }}
+        >
+          {tag === 'header' ? <PanelTop /> : <PanelBottom />}
+          {!p[tag].length && '+ '}
+          {tag}
+        </Button>
+      ))}
+    </div>
   );
 }
 function Layer({ n, depth, search }: { n: ElementNode; depth: number; search: string }) {

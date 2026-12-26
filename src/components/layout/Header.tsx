@@ -11,6 +11,7 @@ import {
   Plus,
   Settings2,
   PanelTop,
+  History,
   Maximize,
   Scan,
   Grid2x2,
@@ -23,7 +24,16 @@ export function Header({ settings }: { settings: React.ReactNode }) {
   return (
     <header className="bar top">
       <div className="row">
-        <Logo />
+        <Button
+          className="home"
+          title={t('All projects', 'Все проекты')}
+          onClick={() => {
+            history.replaceState(null, '', location.pathname);
+            store.open();
+          }}
+        >
+          <Logo />
+        </Button>
         <Button
           className="projectTitle"
           title={t('Project settings', 'Настройки проекта')}
@@ -94,6 +104,14 @@ export function Header({ settings }: { settings: React.ReactNode }) {
       </div>
       <div className="row">
         <Status {...store} t={t} />
+        {!preview && (
+          <>
+            <Button title={t('Version history', 'История версий')} onClick={() => m.show('versions')}>
+              <History />
+            </Button>
+            <i />
+          </>
+        )}
         <div className="wide row">{settings}</div>
         <Button
           className="primary"

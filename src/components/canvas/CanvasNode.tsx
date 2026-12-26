@@ -24,6 +24,22 @@ function rich(n: ElementNode) {
     );
   });
 }
+function thumbnail(n: ElementNode): React.ReactNode {
+  if (n.isHidden) return null;
+  const voidTag = ['input', 'img', 'textarea'].includes(n.tag);
+  return createElement(
+    n.tag,
+    { key: n.id, style: n.styles as CSSProperties, src: n.attributes.src },
+    voidTag ? undefined : (n.children?.map(thumbnail) ?? rich(n)),
+  );
+}
+export function Thumbnail({ nodes }: { nodes: ElementNode[] }) {
+  return (
+    <div inert className="mini paper">
+      {nodes.map(thumbnail)}
+    </div>
+  );
+}
 export function CanvasNode({
   node: n,
   width,
@@ -45,7 +61,8 @@ export function CanvasNode({
   const state = selected ? m.state : n.disabled ? 'Disabled' : preview ? mode : 'Default';
   const styles = resolve(n, m.project.widths, width, state);
   const a = n.attributes;
-  const href = a.href;
+  const page = m.project.pages.find((q) => q.id === a.page);
+  const href = page ? '#' + (page.id === m.project.home ? '/' : page.path) : a.href;
   const css = Object.fromEntries(
     Object.entries(styles).map(([k, v]) => [
       k,
@@ -92,6 +109,13 @@ export function CanvasNode({
       if (n.disabled) {
         e.preventDefault();
         return;
+      }
+      if (page && (n.tag === 'a' || n.tag === 'button')) {
+        e.preventDefault();
+        m.previewPage(page);
+      } else if (n.tag === 'a' && href?.startsWith('/')) {
+        e.preventDefault();
+        location.assign('#' + href);
       }
     },
   };

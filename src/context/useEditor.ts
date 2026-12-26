@@ -1,6 +1,6 @@
-import { createContext, useContext, useState, useRef } from 'react';
+import { createContext, useContext, useState, useRef, useEffect } from 'react';
 import type { Store } from './workspace.ts';
-import { type ElementNode, type ElementStyles, type State, isContainer } from '../types/editor.ts';
+import { type ElementNode, type ElementStyles, type Page, type State, isContainer } from '../types/editor.ts';
 import {
   cloneNodeWithFreshIds,
   findNodeById,
@@ -12,17 +12,28 @@ import {
   pathTo,
   type Target,
 } from '../utils/treeUtils.ts';
-import { pageNodes, withTree } from '../utils/projects.ts';
+import { pageNodes, withTree, route, uniquePath, newPage } from '../utils/projects.ts';
 import { ELEMENT_PRESETS } from '../utils/elementPresets.ts';
 import { patch } from '../utils/styles.ts';
 export type Translate = (en: string, ru: string) => string;
-export type Panel = 'layers' | 'insert';
-type Dialog = 'commands' | 'devices' | 'settings' | 'shortcuts' | 'rename' | 'fonts' | null;
+export type Panel = 'layers' | 'insert' | 'pages';
+type Dialog =
+  | 'commands'
+  | 'devices'
+  | 'versions'
+  | 'settings'
+  | 'page'
+  | 'shortcuts'
+  | 'rename'
+  | 'fonts'
+  | 'newPage'
+  | null;
 type Clipboard = { nodes?: ElementNode[]; style?: ElementNode };
 export function useModel(store: Store, t: Translate, notify: (message: string) => void) {
   const {
     edit,
     item: { project },
+    navigate,
   } = store;
   const page = project.pages.find((q) => q.id === store.data.pageId) ?? project.pages[0];
   const nodes = pageNodes(project, page);
@@ -47,7 +58,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const clipboard = useRef<Clipboard>({});
   const [zoom, setZoom] = useState(0);
-  const [preview, setPreview] = useState(false);
+  const [preview, setPreview] = useState(location.hash.startsWith('#/'));
   const [device, chooseDevice] = useState(1440);
   const [fluid, setFluid] = useState(false);
   const [available, setAvailable] = useState(0);
@@ -76,18 +87,63 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const scale = zoom ? zoom / 100 : fit;
   const [state, setState] = useState<State>('Default');
 
+  const [url, setUrl] = useState(location.hash.slice(1));
   const [guides, setGuides] = useState(false);
   const [background, setBackground] = useState('');
   const [center, centerOn] = useState(0);
-
+  const [tab, setTab] = useState<'design' | 'page'>('design');
   function select(id?: string, more = false) {
     selectIds((old) =>
       !id ? [] : more ? (old.includes(id) ? old.filter((i) => i !== id) : [...old, id]) : [id],
     );
     setState('Default');
+    setTab('design');
+  }
+  function visit(id: string) {
+    navigate(id);
+    select();
+    setMenu(null);
+  }
+  function previewPage(q: Page) {
+    const path = q.id === project.home ? '/' : q.path;
+    location.hash = path;
+    setUrl(path);
+    setPreview(true);
   }
   function togglePreview() {
-    setPreview((value) => !value);
+    if (!preview) previewPage(page);
+    else {
+      history.replaceState(null, '', location.pathname + location.search);
+      setPreview(false);
+    }
+  }
+  useEffect(() => {
+    const change = () => {
+      setUrl(location.hash.slice(1));
+      setPreview(location.hash.startsWith('#/'));
+    };
+    window.addEventListener('hashchange', change);
+    return () => window.removeEventListener('hashchange', change);
+  }, []);
+  function updatePage(changes: Partial<Page>, key?: string) {
+    edit((p) => ({ ...p, pages: p.pages.map((q) => (q.id === page.id ? { ...q, ...changes } : q)) }), key);
+  }
+  function addPage(name: string, copy?: Page, path = uniquePath(project, name)) {
+    const next = copy
+      ? {
+          ...copy,
+          ...newPage(
+            name,
+            path,
+            copy.nodes.map((n) => cloneNodeWithFreshIds(n, false)),
+          ),
+          title: copy.title,
+          description: copy.description,
+        }
+      : newPage(name, path);
+    edit((p) => ({ ...p, pages: [...p.pages, next] }));
+    visit(next.id);
+    show(null);
   }
   function change(transform: (tree: ElementNode[]) => ElementNode[], key?: string) {
     if (preview) return;
@@ -119,7 +175,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     }
     change((tree) => place(tree, items, target, moving));
     selectIds(items.map((n) => n.id));
-
+    setTab('design');
     setState('Default');
   }
   const current = roots(nodes, ids);
@@ -207,7 +263,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
       }
     }
   }
-  const shown = page;
+  const shown = preview ? route(project, url) : page;
   return {
     store,
     t,
@@ -250,6 +306,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     state,
     setState,
     preview,
+    previewPage,
     togglePreview,
     guides,
     setGuides,
@@ -257,6 +314,11 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     setBackground,
     center,
     centerOn,
+    tab,
+    setTab,
+    visit,
+    updatePage,
+    addPage,
     change,
     update,
     style,

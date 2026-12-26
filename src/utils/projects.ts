@@ -50,3 +50,27 @@ export function withTree(p: Project, page: Page, nodes: ElementNode[]): Project 
     ),
   };
 }
+export function route(p: Project, path: string) {
+  return (
+    p.pages.find((q) => (path === '/' ? p.home === q.id : q.path === path)) ??
+    p.pages.find((q) => q.path === '/404')
+  );
+}
+export function uniquePath(p: Project, name: string) {
+  const slug =
+    '/' +
+    (name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'page');
+  let path = slug;
+  for (let i = 2; p.pages.some((q) => q.path === path); i++) path = slug + '-' + i;
+  return path;
+}
+export function download(project: Project) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(project, null, 2)], { type: 'application/json' }));
+  link.download = project.name + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}

@@ -4,6 +4,7 @@ import { projectSchema } from '../src/types/editor.ts';
 import { starter } from '../src/utils/initialElements.ts';
 import { place, cloneNodeWithFreshIds } from '../src/utils/treeUtils.ts';
 import { patch, resolve } from '../src/utils/styles.ts';
+import { route, uniquePath, withTree, pageNodes } from '../src/utils/projects.ts';
 
 test('round trip and reject malformed trees, unsafe links, duplicate IDs and unknown versions', () => {
   const p = starter();
@@ -49,4 +50,13 @@ test('responsive inheritance and reset are independent of pseudo-states', () => 
   assert.equal(resolve(changed, widths, 390).color, 'green');
   assert.equal(resolve(changed, widths, 1280).color, '#ffffff');
   assert.equal(resolve(patch(changed, 390, 'Hover', { color: '' }), widths, 390, 'Hover').color, 'green');
+});
+test('routing, unique slugs and shared regions', () => {
+  const p = starter(),
+    [home, dest] = p.pages;
+  assert.equal(route(p, '/'), home);
+  assert.equal(route(p, dest.path), dest);
+  assert.equal(uniquePath(p, 'Home'), '/home-2');
+  const changed = withTree(p, home, [...p.header, ...home.nodes]);
+  assert.ok(!pageNodes(changed, dest).includes(p.footer[0]));
 });
