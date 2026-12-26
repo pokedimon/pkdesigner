@@ -1,10 +1,11 @@
-import React from 'react';
-import ReactDOM from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import { starter } from './utils/initialElements.ts';
+import { entry } from './utils/projects.ts';
+import '@fontsource-variable/inter';
+import '@fontsource/dm-serif-display/latin-400.css';
 import './css/output.css';
-
-ReactDOM.createRoot(document.getElementById('root') as HTMLElement).render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+import './css/editor.css';
+const root = createRoot(document.getElementById('root')!);
+const p = starter();
+root.render(<App initial={{ entries: [entry(p)], current: p.id, pageId: p.home }} />);

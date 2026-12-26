@@ -1,23 +1,153 @@
-import React from 'react';
-import { EditorProvider } from './context/EditorContext.tsx';
-import { Header } from './components/layout/Header.tsx';
-import { LeftSidebar } from './components/sidebar/LeftSidebar.tsx';
-import { Canvas } from './components/canvas/Canvas.tsx';
-import { RightSidebar } from './components/sidebar/RightSidebar.tsx';
+import { useEffect, useState, useRef, type ReactNode } from 'react';
+import { Moon, Sun, PanelLeft, PanelRight, ChevronRight, Lock } from 'lucide-react';
+import { EditorContext, useModel, type Translate } from './context/useEditor';
+import { useWorkspace, type Store } from './context/workspace';
 
-export const App: React.FC = () => {
-  return (
-    <EditorProvider>
-      <div className="flex h-screen w-screen flex-col overflow-hidden bg-zinc-100 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 font-sans antialiased transition-colors">
-        <Header />
-        <div className="flex flex-1 overflow-hidden">
-          <LeftSidebar />
-          <Canvas />
-          <RightSidebar />
-        </div>
-      </div>
-    </EditorProvider>
+import { Header } from './components/layout/Header';
+import { LeftSidebar } from './components/sidebar/LeftSidebar';
+import { RightSidebar } from './components/sidebar/RightSidebar';
+import { Canvas } from './components/canvas/Canvas';
+import { Commands } from './components/Commands';
+import { Button } from './components/common/UI';
+import type { Workspace } from './types/editor';
+import { pathTo, locked } from './utils/treeUtils';
+
+function usePreference(key: string, initial: string) {
+  const [value, set] = useState(() => localStorage.getItem('pk:' + key) ?? initial);
+  return [
+    value,
+    (v: string) => {
+      localStorage.setItem('pk:' + key, v);
+      set(v);
+    },
+  ] as const;
+}
+export default function App({ initial }: { initial: Workspace }) {
+  const store = useWorkspace(initial);
+  const [theme, setTheme] = usePreference('theme', 'light'),
+    [lang, setLang] = usePreference('lang', 'en');
+  const [message, setMessage] = useState('');
+  const timer = useRef(0);
+  const t: Translate = (en, ru) => (lang === 'en' ? en : ru);
+  function notify(m: string) {
+    setMessage(m);
+    clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setMessage(''), 3000);
+  }
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme, lang]);
+  const dark = theme === 'dark';
+  const settings = (
+    <>
+      <Button
+        title={dark ? t('Switch to Light Theme', 'Светлая тема') : t('Switch to Dark Theme', 'Тёмная тема')}
+        onClick={() => setTheme(dark ? 'light' : 'dark')}
+      >
+        {dark ? <Sun /> : <Moon />}
+      </Button>
+      <Button title={t('Language', 'Язык')} onClick={() => setLang(t('ru', 'en'))}>
+        {lang.toUpperCase()}
+      </Button>
+    </>
   );
-};
-
-export default App;
+  const props = { store, t, notify, settings };
+  return (
+    <>
+      <Editor {...props} />
+      {message && (
+        <div role="status" className="toast">
+          {message}
+        </div>
+      )}
+    </>
+  );
+}
+function Editor({
+  store,
+  t,
+  notify,
+  settings,
+}: {
+  store: Store;
+  t: Translate;
+  notify: (m: string) => void;
+  settings: ReactNode;
+}) {
+  const m = useModel(store, t, notify);
+  return (
+    <EditorContext.Provider value={m}>
+      <div className="app">
+        <Header settings={settings} />
+        <div className="work">
+          {!m.preview && m.left && (
+            <Panel side="left">
+              <LeftSidebar />
+            </Panel>
+          )}
+          <Canvas />
+          {!m.preview && m.right && (
+            <Panel side="right">
+              <RightSidebar />
+            </Panel>
+          )}
+        </div>
+        {!m.preview && (
+          <footer className="bar foot">
+            <Button title={t('Toggle layers', 'Панель слоёв')} onClick={() => m.setLeft(!m.left)}>
+              <PanelLeft />
+            </Button>
+            <Button onClick={() => m.select()}>Body</Button>
+            {m.selected &&
+              pathTo(m.nodes, m.selected.id).map((n) => (
+                <span className="row" key={n.id}>
+                  <ChevronRight size={13} />
+                  <Button onClick={() => m.select(n.id)}>{n.name}</Button>
+                </span>
+              ))}
+            {m.selected && locked(m.nodes, m.selected.id) && <Lock />}
+            <div className="spacer" />
+            <Button onClick={() => m.show('commands')}>
+              {t('Commands', 'Команды')} <kbd>Ctrl K</kbd>
+            </Button>
+            <Button title={t('Toggle properties', 'Панель свойств')} onClick={() => m.setRight(!m.right)}>
+              <PanelRight />
+            </Button>
+          </footer>
+        )}
+        <Commands settings={settings} />
+      </div>
+    </EditorContext.Provider>
+  );
+}
+function Panel({ side, children }: { side: 'left' | 'right'; children: ReactNode }) {
+  const [size, resize] = usePreference(side, '');
+  return (
+    <aside className={'panel ' + side} style={{ width: size ? Number(size) : undefined }}>
+      {children}
+      <div
+        className="split"
+        onDoubleClick={() => resize('')}
+        onPointerDown={(e) => {
+          const start = e.currentTarget.parentElement!.offsetWidth,
+            x = e.clientX;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          const handle = e.currentTarget;
+          handle.onpointermove = (ev) =>
+            resize(
+              String(
+                Math.max(
+                  side === 'left' ? 204 : 256,
+                  Math.min(460, start + (ev.clientX - x) * (side === 'left' ? 1 : -1)),
+                ),
+              ),
+            );
+          e.currentTarget.onlostpointercapture = () => {
+            handle.onpointermove = null;
+          };
+        }}
+      />
+    </aside>
+  );
+}

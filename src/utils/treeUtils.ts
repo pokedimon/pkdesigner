@@ -32,12 +32,12 @@ export function findParentAndIndex(
 }
 
 // Deep clones a node and assigns fresh unique IDs to avoid conflicts
-export function cloneNodeWithFreshIds(node: ElementNode): ElementNode {
+export function cloneNodeWithFreshIds(node: ElementNode, rename = true): ElementNode {
   return {
     ...node,
     id: generateId(),
-    name: `${node.name} (Copy)`,
-    children: node.children ? node.children.map(cloneNodeWithFreshIds) : undefined,
+    name: rename ? `${node.name} (Copy)` : node.name,
+    ...(node.children ? { children: node.children.map((child) => cloneNodeWithFreshIds(child, false)) } : {}),
   };
 }
 
@@ -76,51 +76,38 @@ export function deleteNodeFromTree(nodes: ElementNode[], id: string): ElementNod
     });
 }
 
-// Inserts a new node into a parent container or at the root level
-export function insertNodeIntoTree(
-  nodes: ElementNode[],
-  newNode: ElementNode,
-  targetParentId?: string | null,
-): ElementNode[] {
-  if (!targetParentId) {
-    return [...nodes, newNode];
-  }
+import { isContainer } from '../types/editor.ts';
 
-  return nodes.map((node) => {
-    if (node.id === targetParentId) {
-      const children = node.children || [];
-      return {
-        ...node,
-        children: [...children, newNode],
-      };
-    }
-    if (node.children && node.children.length > 0) {
-      return {
-        ...node,
-        children: insertNodeIntoTree(node.children, newNode, targetParentId),
-      };
-    }
-    return node;
-  });
+export function pathTo(nodes: ElementNode[], id: string): ElementNode[] {
+  for (const n of nodes) {
+    if (n.id === id) return [n];
+    const path = pathTo(n.children ?? [], id);
+    if (path.length) return [n, ...path];
+  }
+  return [];
 }
-
-// Duplicates a node right next to itself in its parent list without mutating input nodes
-export function duplicateNodeInTree(nodes: ElementNode[], id: string): ElementNode[] {
-  const result: ElementNode[] = [];
-
-  for (const node of nodes) {
-    if (node.id === id) {
-      result.push(node);
-      result.push(cloneNodeWithFreshIds(node));
-    } else if (node.children && node.children.length > 0) {
-      result.push({
-        ...node,
-        children: duplicateNodeInTree(node.children, id),
-      });
-    } else {
-      result.push(node);
-    }
+export function locked(nodes: ElementNode[], id: string) {
+  return pathTo(nodes, id).some((n) => n.isLocked);
+}
+export function roots(nodes: ElementNode[], ids: string[]): ElementNode[] {
+  return nodes.flatMap((n) => (ids.includes(n.id) ? [n] : roots(n.children ?? [], ids)));
+}
+export type Target = { id: string; where: 'before' | 'after' | 'inside' } | null;
+export function place(nodes: ElementNode[], items: ElementNode[], target: Target, moving = false) {
+  if (!items.length || items.some((n) => moving && locked(nodes, n.id))) return nodes;
+  if (target && (findNodeById(items, target.id) || locked(nodes, target.id))) return nodes;
+  const rest = moving ? items.reduce((tree, item) => deleteNodeFromTree(tree, item.id), nodes) : nodes;
+  if (!target) return [...rest, ...items];
+  const match = findParentAndIndex(rest, target.id);
+  if (!match) return nodes;
+  if (target.where === 'inside') {
+    const parent = findNodeById(rest, target.id)!;
+    if (!isContainer(parent)) return nodes;
+    return updateNodeInTree(rest, parent.id, (n) => ({ ...n, children: [...(n.children ?? []), ...items] }));
   }
-
-  return result;
+  const index = match.index + (target.where === 'after' ? 1 : 0);
+  const insert = (list: ElementNode[]) => [...list.slice(0, index), ...items, ...list.slice(index)];
+  return match.parent
+    ? updateNodeInTree(rest, match.parent.id, (n) => ({ ...n, children: insert(n.children!) }))
+    : insert(rest);
 }

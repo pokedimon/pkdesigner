@@ -154,7 +154,7 @@ export const ELEMENT_PRESETS: ElementTemplate[] = [
       styles: {
         fontSize: '36px',
         fontWeight: '700',
-        color: '#f4f4f5',
+        color: '#192927',
         lineHeight: '1.2',
         margin: '0 0 12px 0',
       },
@@ -174,7 +174,7 @@ export const ELEMENT_PRESETS: ElementTemplate[] = [
       styles: {
         fontSize: '28px',
         fontWeight: '600',
-        color: '#e4e4e7',
+        color: '#243430',
         lineHeight: '1.3',
         margin: '0 0 8px 0',
       },
@@ -194,7 +194,7 @@ export const ELEMENT_PRESETS: ElementTemplate[] = [
       styles: {
         fontSize: '16px',
         fontWeight: '400',
-        color: '#a1a1aa',
+        color: '#45514e',
         lineHeight: '1.6',
         margin: '0 0 8px 0',
       },
@@ -332,8 +332,8 @@ export const ELEMENT_PRESETS: ElementTemplate[] = [
       tag: 'img',
       name: 'Image',
       attributes: {
-        src: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop&q=80',
-        alt: 'Abstract gradient artwork',
+        src: '/images/trail.jpg',
+        alt: 'Mountain trail',
       },
       styles: {
         display: 'block',

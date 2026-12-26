@@ -1,132 +1,192 @@
-import type { ElementNode } from '../types/editor.ts';
+import type { ElementNode, ElementStyles, SupportedTag } from '../types/editor.ts';
 
-export const INITIAL_ELEMENTS: ElementNode[] = [
-  {
-    id: 'hero_section',
-    tag: 'section',
-    name: 'Hero Section',
+import { generateId } from './elementPresets.ts';
+import { newProject } from './projects.ts';
+
+function block(
+  tag: SupportedTag,
+  name: string,
+  styles: ElementStyles,
+  content: string | ElementNode[],
+  mobile?: ElementStyles,
+): ElementNode {
+  return {
+    id: generateId(),
+    tag,
+    name,
+    styles,
     attributes: {},
-    styles: {
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: '48px 24px',
-      gap: '20px',
-      backgroundColor: '#18181b',
-      borderRadius: '16px',
-      borderWidth: '1px',
-      borderColor: '#27272a',
-      width: '100%',
-    },
-    children: [
+    ...(typeof content === 'string' ? { textContent: content } : { children: content }),
+    ...(mobile ? { variants: { 768: { Default: mobile } } } : {}),
+  };
+}
+const serif = 'DM Serif Display';
+const row: ElementStyles = { display: 'flex', alignItems: 'center', justifyContent: 'space-between' };
+const button: ElementStyles = {
+  borderRadius: '80px',
+  fontWeight: '550',
+  padding: '16px 27px',
+  fontSize: '18px',
+  cursor: 'pointer',
+  display: 'inline-block',
+};
+export function starter() {
+  const p = newProject('Terra Travel');
+  const home = p.pages[0];
+  function link(name: string, text: string, styles: ElementStyles, mobile?: ElementStyles) {
+    return { ...block('a', name, styles, text, mobile), attributes: {} };
+  }
+  const cards = [
+    ['alps', 'Yosemite', 'United States'],
+    ['coast', 'Algarve', 'Portugal'],
+    ['peak', 'Rocky Mountains', 'Canada'],
+  ].map(([img, title, country]) =>
+    block('article', title, { display: 'grid', gap: '8px' }, [
       {
-        id: 'hero_badge',
-        tag: 'span',
-        name: 'Badge',
-        textContent: 'New Generation Visual Builder',
-        attributes: {},
-        styles: {
-          display: 'inline-block',
-          padding: '4px 12px',
-          fontSize: '12px',
-          fontWeight: '600',
-          color: '#818cf8',
-          backgroundColor: '#312e81',
-          borderRadius: '9999px',
-          borderWidth: '1px',
-          borderColor: '#4338ca',
-        },
+        ...block(
+          'img',
+          'Landscape',
+          { width: '100%', height: '270px', objectFit: 'cover', borderRadius: '18px', margin: '0 0 12px' },
+          '',
+        ),
+        attributes: { src: '/images/' + img + '.jpg', alt: title },
       },
-      {
-        id: 'hero_heading',
-        tag: 'h1',
-        name: 'Hero Heading',
-        textContent: 'Build fullstack web apps with visual precision',
-        attributes: {},
-        styles: {
-          fontSize: '38px',
-          fontWeight: '700',
-          color: '#f4f4f5',
-          textAlign: 'center',
-          lineHeight: '1.2',
-          margin: '0',
-          maxWidth: '680px',
-        },
-      },
-      {
-        id: 'hero_paragraph',
-        tag: 'p',
-        name: 'Hero Subtext',
-        textContent: 'Design user interfaces with live property editing, responsive viewports, and clean code output for modern web stacks.',
-        attributes: {},
-        styles: {
-          fontSize: '16px',
-          fontWeight: '400',
-          color: '#a1a1aa',
-          textAlign: 'center',
-          lineHeight: '1.6',
-          margin: '0',
-          maxWidth: '560px',
-        },
-      },
-      {
-        id: 'hero_actions',
-        tag: 'div',
-        name: 'Button Group',
-        attributes: {},
-        styles: {
-          display: 'flex',
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: '12px',
-          margin: '12px 0 0 0',
-        },
-        children: [
-          {
-            id: 'hero_btn_primary',
-            tag: 'button',
-            name: 'Primary Action',
-            textContent: 'Start Creating',
-            attributes: { type: 'button' },
-            styles: {
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '12px 24px',
-              fontSize: '15px',
-              fontWeight: '600',
-              color: '#ffffff',
-              backgroundColor: '#4f46e5',
-              borderRadius: '8px',
-              borderWidth: '0px',
-              cursor: 'pointer',
-            },
-          },
-          {
-            id: 'hero_btn_secondary',
-            tag: 'button',
-            name: 'Secondary Action',
-            textContent: 'View Documentation',
-            attributes: { type: 'button' },
-            styles: {
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: '12px 24px',
-              fontSize: '15px',
-              fontWeight: '500',
-              color: '#e4e4e7',
-              backgroundColor: '#27272a',
-              borderRadius: '8px',
-              borderWidth: '1px',
-              borderColor: '#3f3f46',
-              cursor: 'pointer',
-            },
-          },
-        ],
-      },
+      block('h3', 'Location', { fontFamily: serif, fontSize: '32px' }, title),
+      block('span', 'Country', { color: '#63716b', fontSize: '18px' }, country),
+    ]),
+  );
+  const collection = block(
+    'section',
+    'Destinations',
+    { padding: '62px 6% 85px', backgroundColor: '#fcfbf7' },
+    [
+      block('div', 'Section header', row, [
+        block(
+          'h2',
+          'Section title',
+          { fontFamily: serif, fontSize: '56px', letterSpacing: '-1.6px' },
+          'Featured escapes',
+          { fontSize: '32px' },
+        ),
+        link(
+          'All destinations',
+          'View all  ↗',
+          { fontSize: '19px', fontWeight: '500' },
+          { fontSize: '14px' },
+        ),
+      ]),
+      block(
+        'div',
+        'Cards',
+        { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '26px', margin: '34px 0 0' },
+        cards,
+        { gridTemplateColumns: '1fr' },
+      ),
     ],
-  },
-];
+    { padding: '32px 5%' },
+  );
+  const heading = block(
+    'h1',
+    'Hero heading',
+    {
+      fontFamily: serif,
+      color: '#ffffff',
+      fontWeight: '400',
+      fontSize: '112px',
+      lineHeight: '1.1',
+      letterSpacing: '-4px',
+      textAlign: 'center',
+    },
+    'Into the wild.',
+    { fontSize: '58px', letterSpacing: '-2px' },
+  );
+  heading.id = 'hero_heading';
+  p.header = [
+    block(
+      'header',
+      'Navigation',
+      { ...row, backgroundColor: '#fcfbf7', padding: '24px 6%' },
+      [
+        link(
+          'Wordmark',
+          'Terra.',
+          { fontFamily: serif, fontSize: '45px', lineHeight: '1', letterSpacing: '-2px' },
+          { fontSize: '32px' },
+        ),
+        block(
+          'nav',
+          'Menu',
+          { ...row, gap: '43px', fontSize: '18px', fontWeight: '500' },
+          [
+            link('Home', 'Home', {}, { display: 'none' }),
+            link('Destinations', 'Destinations', {}),
+            link('About', 'About', {}),
+          ],
+          { gap: '16px', fontSize: '14px' },
+        ),
+        link(
+          'Plan trip',
+          'Plan a trip  ↗',
+          { ...button, backgroundColor: '#18362c', color: '#ffffff' },
+          { display: 'none' },
+        ),
+      ],
+      { padding: '18px 5%' },
+    ),
+  ];
+  home.nodes = [
+    block(
+      'section',
+      'Hero section',
+      {
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        minHeight: '674px',
+        color: '#ffffff',
+        backgroundImage: 'linear-gradient(#10251e38, #0c211f5e), url("/images/lake.jpg")',
+        backgroundPosition: 'center 56%',
+        backgroundSize: 'cover',
+        padding: '68px 5%',
+      },
+      [
+        block(
+          'span',
+          'Eyebrow',
+          { fontSize: '16px', letterSpacing: '4px', fontWeight: '600', margin: '0 0 20px' },
+          'CURATED ADVENTURES',
+          { fontSize: '12px' },
+        ),
+        heading,
+        block(
+          'p',
+          'Description',
+          {
+            maxWidth: '575px',
+            fontSize: '24px',
+            lineHeight: '1.52',
+            textAlign: 'center',
+            margin: '44px 0 40px',
+          },
+          'Discover untamed landscapes and unforgettable journeys off the beaten path.',
+          { fontSize: '17px' },
+        ),
+        link(
+          'Explore button',
+          'Explore destinations   →',
+          { ...button, color: '#19332c', backgroundColor: '#ffffff', padding: '20px 34px' },
+          { fontSize: '15px' },
+        ),
+      ],
+      { minHeight: '520px' },
+    ),
+    collection,
+  ];
+  p.footer = [
+    block('footer', 'Footer', { backgroundColor: '#18362c', color: '#ffffff', padding: '40px 6%' }, [
+      link('Back home', '© Terra Travel', { fontSize: '18px' }),
+    ]),
+  ];
+  return p;
+}

@@ -1,78 +1,172 @@
-export type SupportedTag =
-  | 'div'
-  | 'section'
-  | 'header'
-  | 'footer'
-  | 'article'
-  | 'main'
-  | 'nav'
-  | 'h1'
-  | 'h2'
-  | 'h3'
-  | 'p'
-  | 'span'
-  | 'a'
-  | 'button'
-  | 'input'
-  | 'textarea'
-  | 'img';
+import { z } from 'zod';
 
-export interface ElementStyles {
-  display?: string;
-  flexDirection?: 'row' | 'row-reverse' | 'column' | 'column-reverse';
-  justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
-  alignItems?: 'flex-start' | 'center' | 'flex-end' | 'stretch' | 'baseline';
-  flexWrap?: 'nowrap' | 'wrap';
-  gap?: string;
-
-  width?: string;
-  height?: string;
-  minWidth?: string;
-  minHeight?: string;
-  maxWidth?: string;
-  maxHeight?: string;
-
-  padding?: string;
-  margin?: string;
-
-  color?: string;
-  fontSize?: string;
-  fontWeight?: string;
-  textAlign?: 'left' | 'center' | 'right' | 'justify';
-  lineHeight?: string;
-
-  backgroundColor?: string;
-  borderRadius?: string;
-  borderWidth?: string;
-  borderColor?: string;
-  borderStyle?: 'none' | 'solid' | 'dashed' | 'dotted';
-
-  boxShadow?: string;
-  opacity?: string;
-  overflow?: 'visible' | 'hidden' | 'scroll' | 'auto';
-  cursor?: string;
+export const containers = ['div', 'section', 'header', 'footer', 'article', 'main', 'nav'] as const;
+export const texts = ['h1', 'h2', 'h3', 'p', 'span', 'a', 'button'] as const;
+export const tags = [...containers, ...texts, 'input', 'textarea', 'img'] as const;
+export type SupportedTag = (typeof tags)[number];
+export const states = ['Default', 'Hover', 'Active', 'Focus', 'Disabled'] as const;
+export type State = (typeof states)[number];
+export const properties = [
+  'display',
+  'flexDirection',
+  'flexWrap',
+  'flexGrow',
+  'flexShrink',
+  'flexBasis',
+  'alignItems',
+  'alignSelf',
+  'justifyContent',
+  'gap',
+  'order',
+  'gridTemplateColumns',
+  'gridTemplateRows',
+  'gridColumn',
+  'gridRow',
+  'overflow',
+  'position',
+  'top',
+  'right',
+  'bottom',
+  'left',
+  'zIndex',
+  'width',
+  'height',
+  'minWidth',
+  'minHeight',
+  'maxWidth',
+  'maxHeight',
+  'aspectRatio',
+  'objectFit',
+  'padding',
+  'margin',
+  'fontFamily',
+  'fontSize',
+  'fontWeight',
+  'lineHeight',
+  'letterSpacing',
+  'textAlign',
+  'textDecoration',
+  'textTransform',
+  'textShadow',
+  'whiteSpace',
+  'WebkitLineClamp',
+  'WebkitBoxOrient',
+  'color',
+  'backgroundColor',
+  'backgroundImage',
+  'backgroundSize',
+  'backgroundPosition',
+  'backgroundRepeat',
+  'backgroundBlendMode',
+  'borderRadius',
+  'borderWidth',
+  'borderStyle',
+  'borderColor',
+  'boxShadow',
+  'opacity',
+  'filter',
+  'backdropFilter',
+  'mixBlendMode',
+  'cursor',
+  'transform',
+  'transformOrigin',
+  'perspective',
+  'rotate',
+  'translate',
+  'scale',
+  'transition',
+] as const;
+export type Property = (typeof properties)[number];
+const styles = z.partialRecord(z.enum(properties), z.string());
+export type ElementStyles = z.infer<typeof styles>;
+const id = z.string().regex(/^[a-zA-Z0-9_-]+$/);
+export const url = z
+  .string()
+  .refine((v) => !v || /^(https?:\/\/|[/.#]|mailto:|tel:|data:image\/(png|jpeg|webp|gif);base64,)/i.test(v));
+const attributes = z.strictObject({
+  src: url.optional(),
+  href: url.optional(),
+  alt: z.string().optional(),
+  type: z.enum(['text', 'button']).optional(),
+  placeholder: z.string().optional(),
+  rows: z.string().optional(),
+  page: id.optional(),
+});
+const layer = z.partialRecord(z.enum(states), styles);
+const baseNode = z.strictObject({
+  id,
+  tag: z.enum(tags),
+  name: z.string(),
+  textContent: z.string().optional(),
+  attributes,
+  styles,
+  variants: z.record(z.string().regex(/^\d+$/), layer).optional(),
+  isHidden: z.boolean().optional(),
+  isLocked: z.boolean().optional(),
+  disabled: z.boolean().optional(),
+  marks: z.array(z.object({ start: z.int().nonnegative(), end: z.int().positive(), styles })).optional(),
+});
+export type ElementNode = z.infer<typeof baseNode> & { children?: ElementNode[] };
+export const isContainer = (n: ElementNode) => containers.some((t) => t === n.tag);
+export const isText = (n: ElementNode) => texts.some((t) => t === n.tag);
+const node: z.ZodType<ElementNode> = baseNode
+  .extend({
+    children: z.lazy(() => z.array(node)).optional(),
+  })
+  .refine((n) => !n.children?.length || isContainer(n));
+const page = z.strictObject({
+  id,
+  name: z.string().min(1),
+  path: z.string().regex(/^\/[a-z0-9_-]+(\/[a-z0-9_-]+)*$/),
+  title: z.string(),
+  description: z.string(),
+  nodes: z.array(node),
+});
+export type Page = z.infer<typeof page>;
+export const projectSchema = z
+  .strictObject({
+    version: z.literal(1),
+    id,
+    name: z.string().min(1),
+    home: id,
+    pages: z.array(page).min(1),
+    header: z.array(node),
+    footer: z.array(node),
+    widths: z.array(z.int().min(240).max(3840)).min(1),
+    googleFonts: z.array(z.string().regex(/^[\w -]+$/)).optional(),
+    fonts: z.array(
+      z.object({
+        family: z.string().regex(/^[\w -]+$/),
+        src: z.string().regex(/^data:font\/(woff2?|ttf|otf);base64,[A-Za-z0-9+/=]+$/),
+      }),
+    ),
+  })
+  .refine((p) => {
+    const unique = (items: string[]) => new Set(items).size === items.length;
+    const ids = (nodes: ElementNode[]): string[] => nodes.flatMap((n) => [n.id, ...ids(n.children ?? [])]);
+    return (
+      p.pages.some((q) => q.id === p.home && q.path != '/404') &&
+      unique(p.pages.map((q) => q.path)) &&
+      unique(p.pages.map((q) => q.id)) &&
+      p.widths.includes(1440) &&
+      new Set(p.widths).size === p.widths.length &&
+      unique(ids([...p.header, ...p.pages.flatMap((q) => q.nodes), ...p.footer])) &&
+      p.header.every((n) => n.tag === 'header') &&
+      p.footer.every((n) => n.tag === 'footer')
+    );
+  });
+export type Project = z.infer<typeof projectSchema>;
+export interface Entry {
+  project: Project;
+  folder: string;
+  favorite: boolean;
+  trashed: boolean;
+  updated: number;
+  opened: number;
+  versions: { time: number; project: Project }[];
 }
-
-export interface ElementNode {
-  id: string;
-  tag: SupportedTag;
-  name: string;
-  textContent?: string;
-  attributes: Record<string, string>;
-  styles: ElementStyles;
-  children?: ElementNode[];
-  isLocked?: boolean;
-  isHidden?: boolean;
+export interface Workspace {
+  entries: Entry[];
+  current: string | null;
+  pageId: string | null;
 }
-
-export type ViewportDevice = 'desktop' | 'tablet' | 'mobile' | 'fluid';
-
-export interface ViewportConfig {
-  id: ViewportDevice;
-  label: string;
-  width: number | string;
-  height: number | string;
-  icon: string;
-}
-
-export type ActiveSidebarTab = 'elements' | 'layers';

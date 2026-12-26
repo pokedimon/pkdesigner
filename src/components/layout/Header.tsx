@@ -1,155 +1,136 @@
-import React from 'react';
-import { useEditor } from '../../context/useEditor.ts';
-import type { ViewportDevice } from '../../types/editor.ts';
-
-const VIEWPORTS: { id: ViewportDevice; label: string; icon: string }[] = [
-  { id: 'desktop', label: 'Desktop (1280px)', icon: 'desktop_windows' },
-  { id: 'tablet', label: 'Tablet (768px)', icon: 'tablet_mac' },
-  { id: 'mobile', label: 'Mobile (375px)', icon: 'smartphone' },
-  { id: 'fluid', label: 'Fluid (100%)', icon: 'aspect_ratio' },
-];
-
-export const Header: React.FC = () => {
-  const {
-    viewport,
-    setViewport,
-    zoom,
-    zoomIn,
-    zoomOut,
-    resetZoom,
-    previewMode,
-    togglePreviewMode,
-    theme,
-    toggleTheme,
-    undo,
-    redo,
-    canUndo,
-    canRedo,
-  } = useEditor();
-
+import {
+  ChevronDown,
+  Monitor,
+  Tablet,
+  Smartphone,
+  Undo2,
+  Redo2,
+  Play,
+  Square,
+  Minus,
+  Plus,
+  Settings2,
+  Maximize,
+  Scan,
+} from 'lucide-react';
+import { useEditor } from '../../context/useEditor';
+import { Logo, Button } from '../common/UI';
+export function Header({ settings }: { settings: React.ReactNode }) {
+  const m = useEditor();
+  const { store, t, width, preview, zoom, setZoom, setDevice } = m;
   return (
-    <header id="app-header" className="flex h-14 w-full items-center justify-between border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-4 select-none z-30 transition-colors">
-      {/* Brand & Workspace Title */}
-      <div className="flex items-center gap-3">
-        <div className="flex h-7 w-7 items-center justify-center rounded-full bg-indigo-600 text-white shadow-md shadow-indigo-600/30">
-          <span className="material-symbols-outlined text-[16px]">design_services</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-bold tracking-tight text-zinc-900 dark:text-zinc-100">pkdesigner</span>
-          <span className="rounded-full bg-zinc-100 dark:bg-zinc-800/80 px-2 py-0.5 text-[10px] font-medium text-zinc-600 dark:text-zinc-400 border border-zinc-200 dark:border-zinc-700/50">
-            v0.1
-          </span>
-        </div>
-      </div>
-
-      {/* Middle: Viewport Switcher & Canvas Zoom */}
-      <div className="flex items-center gap-2">
-        {/* Device Switcher */}
-        <div className="flex items-center rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900/90 p-0.5">
-          {VIEWPORTS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setViewport(item.id)}
-              title={item.label}
-              className={`flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors ${
-                viewport === item.id
-                  ? 'bg-white dark:bg-zinc-800 text-indigo-600 dark:text-indigo-400 shadow-xs'
-                  : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
-              }`}
+    <header className="bar top">
+      <div className="row">
+        <Logo />
+        <Button
+          className="projectTitle"
+          title={t('Project settings', 'Настройки проекта')}
+          onClick={() => m.show('settings')}
+        >
+          <b>{m.project.name}</b>
+          <ChevronDown size={14} />
+        </Button>
+        {!preview && (
+          <>
+            <i />
+            <Button
+              disabled={!store.canUndo}
+              title={t('Undo (Ctrl+Z)', 'Отменить (Ctrl+Z)')}
+              onClick={store.undo}
             >
-              <span className="material-symbols-outlined text-[14px]">{item.icon}</span>
-              <span className="hidden sm:inline capitalize">{item.id}</span>
-            </button>
+              <Undo2 />
+            </Button>
+            <Button
+              disabled={!store.canRedo}
+              title={t('Redo (Ctrl+Y)', 'Повторить (Ctrl+Y)')}
+              onClick={store.redo}
+            >
+              <Redo2 />
+            </Button>
+          </>
+        )}
+      </div>
+      <div className="row devices">
+        <div className="segment">
+          {(
+            [
+              [1440, Monitor, 'Desktop'],
+              [768, Tablet, 'Tablet'],
+              [390, Smartphone, 'Mobile'],
+            ] as const
+          ).map(([w, Icon, name], i) => (
+            <Button
+              key={w}
+              className={
+                (i === 0 ? width > 1024 : i === 1 ? width > 500 && width <= 1024 : width <= 500)
+                  ? 'chosen'
+                  : ''
+              }
+              title={name}
+              onClick={() => {
+                setDevice(w);
+                setZoom(0);
+              }}
+            >
+              <Icon />
+            </Button>
           ))}
         </div>
-
-        <div className="h-4 w-[1px] bg-zinc-200 dark:bg-zinc-800 mx-1" />
-
-        {/* Zoom Controls */}
-        <div className="flex items-center rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900/90 p-0.5">
-          <button
-            type="button"
-            onClick={zoomOut}
-            title="Zoom out"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-white dark:hover:bg-zinc-800 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
-          >
-            <span className="material-symbols-outlined text-[14px]">remove</span>
-          </button>
-          <button
-            type="button"
-            onClick={resetZoom}
-            title="Reset zoom to 100%"
-            className="px-2 text-xs font-mono font-medium text-zinc-700 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400"
-          >
-            {zoom}%
-          </button>
-          <button
-            type="button"
-            onClick={zoomIn}
-            title="Zoom in"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-white dark:hover:bg-zinc-800 hover:text-zinc-800 dark:hover:text-zinc-200 transition-colors"
-          >
-            <span className="material-symbols-outlined text-[14px]">add</span>
-          </button>
-        </div>
+        <Button title={t('Canvas size', 'Размер холста')} onClick={() => m.show('devices')}>
+          {width} px <ChevronDown size={13} />
+        </Button>
+        <i />
+        <Button title="Zoom out" onClick={() => setZoom(Math.max(10, Math.round(m.scale * 100) - 10))}>
+          <Minus size={14} />
+        </Button>
+        <Button title="Reset zoom to 100%" onClick={() => setZoom(zoom === 100 ? 0 : 100)}>
+          {zoom ? zoom + '%' : t('Fit', 'Вписать')}
+        </Button>
+        <Button title="Zoom in" onClick={() => setZoom(Math.min(300, Math.round(m.scale * 100) + 10))}>
+          <Plus size={14} />
+        </Button>
       </div>
-
-      {/* Right Controls: History, Preview, Theme */}
-      <div className="flex items-center gap-1.5">
-        {/* Undo / Redo */}
-        <div className="flex items-center rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900/90 p-0.5">
-          <button
-            type="button"
-            onClick={undo}
-            disabled={!canUndo}
-            title="Undo (Ctrl+Z)"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-white dark:hover:bg-zinc-800 hover:text-zinc-800 dark:hover:text-zinc-200 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
-          >
-            <span className="material-symbols-outlined text-[14px]">undo</span>
-          </button>
-          <button
-            type="button"
-            onClick={redo}
-            disabled={!canRedo}
-            title="Redo (Ctrl+Y)"
-            className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 dark:text-zinc-400 hover:bg-white dark:hover:bg-zinc-800 hover:text-zinc-800 dark:hover:text-zinc-200 disabled:opacity-40 disabled:hover:bg-transparent transition-colors"
-          >
-            <span className="material-symbols-outlined text-[14px]">redo</span>
-          </button>
-        </div>
-
-        <div className="h-4 w-[1px] bg-zinc-200 dark:bg-zinc-800 mx-1" />
-
-        {/* Preview Mode */}
-        <button
-          type="button"
-          onClick={togglePreviewMode}
-          title={previewMode ? 'Exit Preview' : 'Live Preview'}
-          className={`flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium transition-colors ${
-            previewMode
-              ? 'border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
-              : 'border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800'
-          }`}
+      <div className="row">
+        <div className="wide row">{settings}</div>
+        <Button
+          className="primary"
+          title={preview ? 'Exit Preview' : 'Live Preview'}
+          onClick={m.togglePreview}
         >
-          <span className="material-symbols-outlined text-[15px]">
-            {previewMode ? 'visibility' : 'visibility_off'}
-          </span>
-          <span className="hidden md:inline">{previewMode ? 'Previewing' : 'Preview'}</span>
-        </button>
-
-        {/* Theme Toggle */}
-        <button
-          type="button"
-          onClick={toggleTheme}
-          title={theme === 'dark' ? 'Switch to Light Theme' : 'Switch to Dark Theme'}
-          className="flex h-8 w-8 items-center justify-center rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors"
-        >
-          <span className="material-symbols-outlined text-[16px]">
-            {theme === 'dark' ? 'light_mode' : 'dark_mode'}
-          </span>
-        </button>
+          {preview ? <Square /> : <Play fill="currentColor" size={14} />}
+          <span>{preview ? t('Exit', 'Выйти') : t('Preview', 'Просмотр')}</span>
+        </Button>
       </div>
     </header>
   );
-};
+}
+export function Tools() {
+  const m = useEditor(),
+    t = m.t;
+  return (
+    <div className="tools row">
+      <Button
+        title={t('Fit to screen (Ctrl+0)', 'Вписать (Ctrl+0)')}
+        onClick={() => {
+          m.setZoom(0);
+          m.centerOn(-Date.now());
+        }}
+      >
+        <Scan />
+      </Button>
+      <Button title={t('Canvas settings', 'Настройки холста')} onClick={() => m.show('devices')}>
+        <Settings2 />
+      </Button>
+      <Button
+        title={t('Full screen', 'На весь экран')}
+        onClick={() =>
+          document.fullscreenElement
+            ? document.exitFullscreen()
+            : document.documentElement.requestFullscreen()
+        }
+      >
+        <Maximize />
+      </Button>
+    </div>
+  );
+}
