@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState } from 'react';
-import { Keyboard } from 'lucide-react';
+import { RotateCcw, Keyboard } from 'lucide-react';
 import { useEditor } from '../context/useEditor';
 import { Button, Modal, TextDialog } from './common/UI';
 import { devices } from '../utils/projects';
@@ -235,16 +235,40 @@ function Actions({ palette = false }) {
 function Devices() {
   const m = useEditor(),
     { t, project: p } = m;
-  const [w, set] = useState(m.width);
-  const h = m.height;
+  const [w, set] = useState(m.width),
+    [h, change] = useState(m.height);
   return (
     <>
+      <Button
+        className={m.fluid ? 'active' : ''}
+        onClick={() => {
+          m.setFluid(true);
+          m.setZoom(0);
+          m.setCompare(false);
+          m.show(null);
+        }}
+      >
+        {t('Fluid · Fill workspace', 'По ширине рабочей области')}
+      </Button>
       <div className="deviceList">
         {p.widths.map((width) => (
           <Button key={width} className={w === width ? 'active' : ''} onClick={() => set(width)}>
             {devices[width] ?? 'Custom'} · {width}
           </Button>
         ))}
+      </div>
+      <div className="row">
+        <input aria-label="Width" type="number" value={w} onChange={(e) => set(+e.target.value)} /> ×{' '}
+        <input aria-label="Min height" type="number" value={h} onChange={(e) => change(+e.target.value)} />
+        <Button
+          title={t('Rotate', 'Поворот')}
+          onClick={() => {
+            set(h);
+            change(w);
+          }}
+        >
+          <RotateCcw />
+        </Button>
       </div>
       <label className="row">
         {t('Workspace', 'Фон')}

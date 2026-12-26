@@ -10,6 +10,7 @@ import {
   Minus,
   Plus,
   Settings2,
+  PanelTop,
   Maximize,
   Scan,
   Grid2x2,
@@ -77,7 +78,7 @@ export function Header({ settings }: { settings: React.ReactNode }) {
             </Button>
           ))}
         </div>
-        <Button title={t('Canvas size', 'Размер холста')} onClick={() => m.show('devices')}>
+        <Button title={t('Breakpoints', 'Разрешения')} onClick={() => m.show('devices')}>
           {width} px <ChevronDown size={13} />
         </Button>
         <i />
@@ -126,6 +127,16 @@ export function Tools() {
         }}
       >
         <Scan />
+      </Button>
+      <Button
+        title={t('Compare screens', 'Сравнить экраны')}
+        className={m.compare ? 'active' : ''}
+        onClick={() => {
+          m.setCompare(!m.compare);
+          m.setZoom(0);
+        }}
+      >
+        <PanelTop />
       </Button>
       <Button title={t('Canvas settings', 'Настройки холста')} onClick={() => m.show('devices')}>
         <Settings2 />

@@ -109,7 +109,7 @@ function Properties() {
           </div>
         </div>
         <div className="line">
-          <span>{width === 1440 ? t('Base', 'База') : width + ' px'}</span>
+          <span>{m.fluid ? m.styleWidth + ' px' : width === 1440 ? t('Base', 'База') : width + ' px'}</span>
           <select
             aria-label="State"
             value={state}

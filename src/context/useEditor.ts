@@ -49,12 +49,23 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const [zoom, setZoom] = useState(0);
   const [preview, setPreview] = useState(false);
   const [device, chooseDevice] = useState(1440);
+  const [fluid, setFluid] = useState(false);
   const [available, setAvailable] = useState(0);
-  const width = device;
-  const styleWidth = 1440;
-  const setDevice = chooseDevice;
+  const fitWidth = Math.max(240, available - (preview ? 0 : 64));
+  function setDevice(w: number) {
+    chooseDevice(w);
+    setFluid(false);
+  }
+  const width = fluid ? fitWidth : project.widths.includes(device) ? device : 1440;
+  const styleWidth = fluid
+    ? (project.widths
+        .filter((w) => (w <= width && w >= 1440) || (w >= width && w <= 1440))
+        .sort((a, b) => Math.abs(a - width) - Math.abs(b - width))[0] ?? 1440)
+    : width;
   const [height, setHeight] = useState(900);
-  const screens = [width];
+  const [compare, setCompare] = useState(false);
+  const screens =
+    compare && !preview ? [width, ...[768, 390, 1440].filter((w) => w !== width).slice(0, 2)] : [width];
   const fit = Math.min(
     1,
     Math.max(
@@ -229,9 +240,13 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     screens,
     available,
     setAvailable,
+    fluid,
+    setFluid,
     setDevice,
     height,
     setHeight,
+    compare,
+    setCompare,
     state,
     setState,
     preview,

@@ -1,12 +1,18 @@
 import type { ElementNode, ElementStyles, State } from '../types/editor.ts';
 
+// 0 stores base pseudo-states. Narrower artboards inherit from the nearest wider one.
+export function cascade(widths: number[], width: number) {
+  return widths
+    .filter((w) => (width > 1440 ? w > 1440 && w <= width : w < 1440 && w >= width))
+    .sort((a, b) => (width > 1440 ? a - b : b - a));
+}
 export function localStyles(n: ElementNode, width: number, state: State) {
   return width === 1440 && state === 'Default'
     ? n.styles
     : (n.variants?.[width === 1440 ? 0 : width]?.[state] ?? {});
 }
-export function resolve(n: ElementNode, _widths: number[], _width: number, state: State = 'Default') {
-  const chain = [1440];
+export function resolve(n: ElementNode, widths: number[], width: number, state: State = 'Default') {
+  const chain = [1440, ...cascade(widths, width)];
   const result: ElementStyles = {};
   for (const mode of state === 'Default' ? (['Default'] as const) : (['Default', state] as const))
     for (const w of chain) Object.assign(result, localStyles(n, w, mode));

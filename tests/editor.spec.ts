@@ -6,6 +6,27 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.paper h1')).toHaveText('Into the wild.');
 });
+test('edit, breakpoint, undo, autosave, reload, preview', async ({ page: p }) => {
+  await p.getByLabel('Text content').fill('Across the Alps');
+  await p.getByTitle('Mobile', { exact: true }).click();
+  const size = p.getByLabel('Font size', { exact: true });
+  await expect(size).toHaveValue('58px');
+  await size.fill('39px');
+  await p.getByTitle('Undo (Ctrl+Z)').click();
+  await expect(size).toHaveValue('58px');
+  await p.getByTitle('Redo (Ctrl+Y)').click();
+  await expect(size).toHaveValue('39px');
+  await p.getByTitle('Desktop', { exact: true }).click();
+  await expect(size).toHaveValue('112px');
+  await expect(p.locator('.save')).toHaveText('Saved');
+  await p.reload();
+  await expect(p.locator('.paper h1')).toHaveText('Across the Alps');
+  await p.getByTitle('Mobile', { exact: true }).click();
+  await expect(size).toHaveValue('39px');
+  await p.getByTitle('Live Preview').click();
+  await p.getByTitle('Exit Preview').click();
+  await expect(p.locator('.paper h1')).toHaveText('Across the Alps');
+});
 test('insert, drag layers, resize and lock', async ({ page: p }) => {
   await p.getByTitle('Insert elements').click();
   await p
@@ -68,6 +89,24 @@ test('copy and paste, group, ungroup and styled hover', async ({ page: p }) => {
   await expect(heading.first()).toHaveCSS('color', 'rgb(254, 18, 18)');
   await heading.last().hover();
   await expect(heading.first()).toHaveCSS('color', 'rgb(255, 255, 255)');
+});
+test('direct editing, switching pages and empty project controls', async ({ page: p }) => {
+  await p.locator('.paper h1').dblclick();
+  await p.locator('.paper .direct').fill('Edited inline');
+  await p.keyboard.press('Enter');
+  await expect(p.locator('.paper h1')).toHaveText('Edited inline');
+  await p.getByTitle('Compare screens').click();
+  await expect(p.locator('.paper h1')).toHaveCount(3);
+  await p.getByTitle('Compare screens').click();
+  await p.getByTitle('Breakpoints').click();
+  await p.locator('dialog input[aria-label=Width]').fill('650');
+  await p.getByText('Apply').click();
+  await expect(p.locator('.paper')).toHaveCSS('width', '650px');
+  await p.getByTitle('Switch to Dark Theme').click();
+  await p.getByTitle('Language').click();
+  await p.reload();
+  await expect(p.locator('html')).toHaveClass('dark');
+  await expect(p.getByText('Просмотр', { exact: true })).toBeVisible();
 });
 test('move via keyboard, command palette, hidden layers and canvas input', async ({ page: p }) => {
   await p.keyboard.press('Control+k');

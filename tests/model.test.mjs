@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { projectSchema } from '../src/types/editor.ts';
 import { starter } from '../src/utils/initialElements.ts';
 import { place, cloneNodeWithFreshIds } from '../src/utils/treeUtils.ts';
+import { patch, resolve } from '../src/utils/styles.ts';
 
 test('round trip and reject malformed trees, unsafe links, duplicate IDs and unknown versions', () => {
   const p = starter();
@@ -39,4 +40,13 @@ test('move, cycle, locked destination and invalid parent', () => {
   assert.ok(!moved[0].children.includes(badge));
   assert.equal(tree[0].children[0], badge);
   assert.notEqual(cloneNodeWithFreshIds(hero).children[0].id, badge.id);
+});
+test('responsive inheritance and reset are independent of pseudo-states', () => {
+  const { widths, pages } = starter();
+  const n = pages[0].nodes[0].children[1];
+  const changed = patch(patch(n, 768, 'Default', { color: 'green' }), 390, 'Hover', { color: 'red' });
+  assert.equal(resolve(changed, widths, 320, 'Hover').color, 'red');
+  assert.equal(resolve(changed, widths, 390).color, 'green');
+  assert.equal(resolve(changed, widths, 1280).color, '#ffffff');
+  assert.equal(resolve(patch(changed, 390, 'Hover', { color: '' }), widths, 390, 'Hover').color, 'green');
 });
