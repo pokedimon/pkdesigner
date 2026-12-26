@@ -1,7 +1,8 @@
-import { AlignLeft, AlignRight, AlignCenter, AlignJustify, RotateCcw } from 'lucide-react';
+import { useState } from 'react';
+import { AlignLeft, AlignRight, AlignCenter, AlignJustify, RotateCcw, Plus, Minus } from 'lucide-react';
 import { useEditor } from '../../context/useEditor';
 import type { Property, ElementStyles } from '../../types/editor';
-import { localStyles, resolve } from '../../utils/styles';
+import { localStyles, resolve, sides } from '../../utils/styles';
 import { ColorPickerInput } from '../common/ColorPickerInput';
 import { Button, Section } from '../common/UI';
 const options: Partial<Record<Property, string>> = {
@@ -221,31 +222,237 @@ function Field({ k }: { k: Property }) {
 function fields(...keys: Property[]) {
   return keys.map((k) => <Field key={k} k={k} />);
 }
+function Spacing() {
+  const m = useEditor(),
+    css = resolve(m.selected!, m.project.widths, m.width, m.state);
+  function inputs(k: 'margin' | 'padding') {
+    const values = sides(css[k]);
+    return values.map((v, i) => (
+      <input
+        key={i + '-' + v}
+        aria-label={k + ' ' + ['top', 'right', 'bottom', 'left'][i]}
+        defaultValue={v}
+        onBlur={(e) => {
+          const next = [...values],
+            value = e.target.value.trim() || '0px';
+          if (value === v) return;
+          next[i] = /^-?\d+(\.\d+)?$/.test(value) ? value + 'px' : value;
+          m.style({ [k]: next.join(' ') });
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur();
+        }}
+      />
+    ));
+  }
+  return (
+    <div className="boxModel">
+      <small>margin</small>
+      {inputs('margin')}
+      <div>
+        <small>padding</small>
+        {inputs('padding')}
+        <b />
+      </div>
+    </div>
+  );
+}
+function Grid() {
+  const m = useEditor(),
+    css = resolve(m.selected!, m.project.widths, m.width, m.state);
+  const count = Math.max(
+    1,
+    Math.min(
+      12,
+      Number(css.gridTemplateColumns?.match(/^repeat\((\d+)/)?.[1]) ||
+        css.gridTemplateColumns?.trim().split(/\s+/).length ||
+        1,
+    ),
+  );
+  const set = (n: number) =>
+    m.style({ display: 'grid', gridTemplateColumns: 'repeat(' + n + ', 1fr)' }, false);
+  return (
+    <div className="row">
+      <Button disabled={count <= 1} onClick={() => set(count - 1)}>
+        <Minus />
+      </Button>
+      <div className="gridPreview" style={{ gridTemplateColumns: 'repeat(' + count + ',1fr)' }}>
+        {Array.from({ length: count }, (_, i) => (
+          <span key={i} />
+        ))}
+      </div>
+      <Button disabled={count >= 12} onClick={() => set(count + 1)}>
+        <Plus />
+      </Button>
+    </div>
+  );
+}
 export function StyleFields({ text }: { text: boolean }) {
-  const { t } = useEditor();
+  const { t, show, style, selected, width, state, project } = useEditor();
+  const css = resolve(selected!, project.widths, width, state);
   return (
     <>
-      {text && (
-        <Section name={t('Typography', 'Типографика')} open>
-          {fields('fontSize', 'fontWeight', 'textAlign', 'color')}
-        </Section>
-      )}
-      <Section name={t('Layout', 'Расположение')} open>
+      <Section name={t('Typography', 'Типографика')} open={text}>
+        {fields('fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'textAlign', 'color')}
+        <details>
+          <summary>{t('More text options', 'Ещё настройки текста')}</summary>
+          <div className="fields">
+            {fields('textDecoration', 'textTransform', 'whiteSpace', 'textShadow', 'WebkitLineClamp')}
+            <Button onClick={() => show('fonts')}>{t('Manage fonts', 'Управление шрифтами')}</Button>
+          </div>
+        </details>
+      </Section>
+      <Section name={t('Layout', 'Расположение')} open={!text}>
+        {fields('display', 'gap', 'order', 'overflow')}
+        {fields(
+          'flexDirection',
+          'flexWrap',
+          'alignItems',
+          'justifyContent',
+          'alignSelf',
+          'flexGrow',
+          'flexShrink',
+          'flexBasis',
+        )}
+        <Grid />
+        {fields('gridTemplateColumns', 'gridTemplateRows', 'gridColumn', 'gridRow')}
+      </Section>
+      <Section name={t('Size', 'Размеры')} open>
         {fields(
           'width',
           'height',
-          'display',
-          'gap',
-          'flexDirection',
-          'alignItems',
-          'justifyContent',
-          'margin',
-          'padding',
+          'minWidth',
+          'maxWidth',
+          'minHeight',
+          'maxHeight',
+          'aspectRatio',
+          'objectFit',
         )}
       </Section>
-      <Section name={t('Appearance', 'Оформление')} open>
-        {fields('backgroundColor', 'borderWidth', 'borderStyle', 'borderRadius', 'borderColor', 'opacity')}
+      <Section name={t('Position', 'Позиционирование')}>
+        {fields('position', 'top', 'right', 'bottom', 'left', 'zIndex')}
+      </Section>
+      <Section name={t('Spacing', 'Отступы')}>
+        <Spacing />
+        {fields('margin', 'padding')}
+      </Section>
+      <Section name={t('Appearance', 'Оформление')}>
+        <input
+          type="range"
+          min="0"
+          max="1"
+          step=".01"
+          value={css.opacity ?? 1}
+          onChange={(e) => style({ opacity: e.target.value })}
+        />
+        {fields(
+          'opacity',
+          'backgroundColor',
+          'backgroundImage',
+          'backgroundPosition',
+          'backgroundSize',
+          'backgroundRepeat',
+          'backgroundBlendMode',
+        )}
+        <Gradient />
+        {fields('borderRadius', 'borderStyle', 'borderWidth', 'borderColor')}
+        <Edges />
+        {fields('boxShadow', 'filter', 'backdropFilter', 'mixBlendMode', 'cursor')}
+      </Section>
+      <Section name={t('Transform', 'Трансформация')}>
+        {fields('rotate', 'scale', 'translate', 'transform', 'transformOrigin', 'perspective', 'transition')}
       </Section>
     </>
+  );
+}
+function Edges() {
+  const m = useEditor(),
+    css = resolve(m.selected!, m.project.widths, m.width, m.state);
+  const { t } = m;
+  return (
+    <details>
+      <summary>{t('Edit individual edges', 'Отдельные стороны')}</summary>
+      {(['borderRadius', 'borderWidth', 'borderStyle', 'borderColor'] as const).map((k) => {
+        const slots = sides(
+          css[k] ?? (k === 'borderStyle' ? 'solid' : k === 'borderColor' ? '#000000' : '0px'),
+        );
+        return (
+          <div key={k}>
+            <small>{t(label(k), russian[k]!)}</small>
+            <div className="row">
+              {slots.map((val, i) => {
+                const edge = (k === 'borderRadius' ? ['↖', '↗', '↘', '↙'] : ['↑', '→', '↓', '←'])[i];
+                return (
+                  <label key={i}>
+                    {edge}
+                    <input
+                      key={val}
+                      defaultValue={val}
+                      onBlur={(e) => {
+                        const v = e.target.value.trim();
+                        if (!v || v === val) return;
+                        const next = [...slots];
+                        next[i] = /^\d+$/.test(v) ? v + 'px' : v;
+                        m.style({ [k]: next.join(' ') });
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') e.currentTarget.blur();
+                      }}
+                    />
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+        );
+      })}
+    </details>
+  );
+}
+function Gradient() {
+  const { t, style, selected, width, state, project } = useEditor();
+  const css = resolve(selected!, project.widths, width, state);
+  const [start, a] = useState('#3746d4'),
+    [end, b] = useState('#8ed5ff'),
+    [angle, turn] = useState('135');
+  const [radial, set] = useState(false);
+  const gradient =
+    (radial ? 'radial-gradient(circle' : 'linear-gradient(' + angle + 'deg') +
+    ', ' +
+    start +
+    ', ' +
+    end +
+    ')';
+  return (
+    <details>
+      <summary>{t('Gradient layer', 'Слой градиента')}</summary>
+      <div className="fields">
+        <div className="row">
+          <ColorPickerInput value={start} onChange={a} />
+          <div className="spacer" style={{ height: 24, backgroundImage: gradient }} />
+          <ColorPickerInput value={end} onChange={b} />
+        </div>
+        <div className="row">
+          <select onChange={(e) => set(e.target.selectedIndex === 1)}>
+            <option>Linear</option>
+            <option>Radial</option>
+          </select>
+          {!radial && <input type="number" value={angle} onChange={(e) => turn(e.target.value)} />}
+        </div>
+        <Button
+          onClick={() =>
+            style(
+              {
+                backgroundImage: [gradient, css.backgroundImage].filter((v) => v && v !== 'none').join(', '),
+              },
+              false,
+            )
+          }
+        >
+          <Plus />
+          {t('Add layer', 'Добавить слой')}
+        </Button>
+      </div>
+    </details>
   );
 }

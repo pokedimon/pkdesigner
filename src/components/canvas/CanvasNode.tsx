@@ -1,10 +1,29 @@
 import { createElement, useState, type CSSProperties, type MouseEvent } from 'react';
 import { useEditor } from '../../context/useEditor';
-import { type ElementNode, isText, isContainer } from '../../types/editor';
+import { type ElementNode, type State, isText, isContainer } from '../../types/editor';
 import { resolve } from '../../utils/styles';
 
 import { draggable } from '../dnd';
 
+function rich(n: ElementNode) {
+  const str = n.textContent ?? '';
+  if (!n.marks?.length) return str;
+  const stops = Array.from(new Set([0, str.length, ...n.marks.flatMap((m) => [m.start, m.end])])).sort(
+    (a, b) => a - b,
+  );
+  return stops.slice(1).map((end, i) => {
+    const start = stops[i];
+    const styles = Object.assign(
+      {},
+      ...n.marks!.filter((m) => m.start <= start && m.end >= end).map((m) => m.styles),
+    );
+    return (
+      <span key={start} style={styles}>
+        {str.slice(start, end)}
+      </span>
+    );
+  });
+}
 export function CanvasNode({
   node: n,
   width,
@@ -19,11 +38,12 @@ export function CanvasNode({
   const m = useEditor(),
     { preview } = m;
   const [editing, edit] = useState(false);
-
+  const [mode, setMode] = useState<State>('Default');
   const selected = !passive && !preview && m.ids.includes(n.id);
   const blocked = parentLocked || n.isLocked;
   if (n.isHidden) return null;
-  const styles = resolve(n, m.project.widths, width);
+  const state = selected ? m.state : n.disabled ? 'Disabled' : preview ? mode : 'Default';
+  const styles = resolve(n, m.project.widths, width, state);
   const a = n.attributes;
   const href = a.href;
   const css = Object.fromEntries(
@@ -76,7 +96,14 @@ export function CanvasNode({
     },
   };
   const handlers = preview
-    ? {}
+    ? {
+        onFocus: () => setMode('Focus'),
+        onBlur: () => setMode('Default'),
+        onMouseEnter: () => setMode('Hover'),
+        onMouseLeave: () => setMode('Default'),
+        onMouseDown: () => setMode('Active'),
+        onMouseUp: () => setMode('Hover'),
+      }
     : passive
       ? {}
       : {
@@ -130,7 +157,7 @@ export function CanvasNode({
       <div className="dropHint">{m.t('Drop here', 'Поместите сюда')}</div>
     ) : null
   ) : isText(n) ? (
-    n.textContent
+    rich(n)
   ) : undefined;
   return createElement(n.tag, { ...common, ...handlers }, children);
 }

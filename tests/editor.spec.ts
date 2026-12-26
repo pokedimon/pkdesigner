@@ -50,6 +50,25 @@ test('concurrent edits are not silently overwritten', async ({ page: p, context 
   await p.reload();
   await expect(p.locator('.paper h1')).toHaveText('First tab');
 });
+test('copy and paste, group, ungroup and styled hover', async ({ page: p }) => {
+  const heading = p.locator('.paper h1');
+  await p.keyboard.press('Control+c');
+  await p.keyboard.press('Control+v');
+  await expect(heading).toHaveCount(2);
+  await heading.first().click({ modifiers: ['Shift'] });
+  await p.keyboard.press('Control+g');
+  await expect(p.locator('.paper div[data-selected] h1')).toHaveCount(2);
+  await p.keyboard.press('Control+Shift+g');
+  await expect(p.locator('.paper h1[data-selected]')).toHaveCount(2);
+  await heading.first().click();
+  await p.getByLabel('State', { exact: true }).selectOption('Hover');
+  await p.getByLabel('Color', { exact: true }).fill('#fe1212');
+  await p.getByTitle('Live Preview').click();
+  await heading.first().hover();
+  await expect(heading.first()).toHaveCSS('color', 'rgb(254, 18, 18)');
+  await heading.last().hover();
+  await expect(heading.first()).toHaveCSS('color', 'rgb(255, 255, 255)');
+});
 test('move via keyboard, command palette, hidden layers and canvas input', async ({ page: p }) => {
   await p.keyboard.press('Control+k');
   await p.locator('dialog input').fill('Insert');

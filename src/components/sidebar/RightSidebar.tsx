@@ -1,10 +1,19 @@
-import { useState } from 'react';
-import { Type } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Bold, Underline, Strikethrough, RemoveFormatting, EyeOff, Eye } from 'lucide-react';
 import { useEditor } from '../../context/useEditor';
-import { url, containers, texts, isContainer, isText, type SupportedTag } from '../../types/editor';
-import { Section } from '../common/UI';
+import {
+  url,
+  containers,
+  texts,
+  states,
+  isContainer,
+  isText,
+  type SupportedTag,
+  type ElementStyles,
+} from '../../types/editor';
+import { Button, Section } from '../common/UI';
 import { locked } from '../../utils/treeUtils';
-
+import { resolve } from '../../utils/styles';
 import { StyleFields } from './StyleFields';
 
 export function RightSidebar() {
@@ -57,8 +66,15 @@ function Address({ label, value, commit }: { label: string; value: string; commi
 }
 function Properties() {
   const m = useEditor(),
-    { t } = m,
+    { t, width, state, project } = m,
     n = m.selected!;
+  const area = useRef<HTMLTextAreaElement>(null);
+  const hide = resolve(n, project.widths, width, state).display === 'none';
+  function mark(styles: ElementStyles) {
+    const { selectionStart: start, selectionEnd: end } = area.current!;
+    if (start === end) return m.notify(t('Select part of the text first', 'Сначала выделите текст'));
+    m.update(n.id, { marks: [...(n.marks ?? []), { start, end, styles }] });
+  }
   if (locked(m.nodes, n.id))
     return (
       <p className="hint">
@@ -73,7 +89,12 @@ function Properties() {
         <div className="line">
           <strong>{m.ids.length > 1 ? m.ids.length + t(' selected', ' выбрано') : n.name}</strong>
           <div className="row">
-            <Type />
+            <Button
+              title={t('Visibility at this width', 'Видимость на экране')}
+              onClick={() => m.style({ display: hide ? 'block' : 'none' }, false)}
+            >
+              {hide ? <EyeOff /> : <Eye />}
+            </Button>
             <select
               aria-label="Tag"
               value={n.tag}
@@ -87,16 +108,52 @@ function Properties() {
             </select>
           </div>
         </div>
+        <div className="line">
+          <span>{width === 1440 ? t('Base', 'База') : width + ' px'}</span>
+          <select
+            aria-label="State"
+            value={state}
+            onChange={(e) => m.setState(states[e.target.selectedIndex])}
+          >
+            {states.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+        </div>
       </div>
       <Section name={t('Content', 'Содержимое')} open>
         {isText(n) && (
           <>
             <textarea
+              ref={area}
               aria-label="Text content"
               rows={2}
               value={n.textContent ?? ''}
               onChange={(e) => m.update(n.id, { textContent: e.target.value, marks: undefined }, 'text')}
             />
+            <div className="row">
+              <Button title={t('Bold', 'Жирный')} onClick={() => mark({ fontWeight: '700' })}>
+                <Bold />
+              </Button>
+              <Button
+                title={t('Underline', 'Подчеркнуть')}
+                onClick={() => mark({ textDecoration: 'underline' })}
+              >
+                <Underline />
+              </Button>
+              <Button
+                title={t('Strike', 'Зачеркнуть')}
+                onClick={() => mark({ textDecoration: 'line-through' })}
+              >
+                <Strikethrough />
+              </Button>
+              <Button
+                title={t('Clear formatting', 'Очистить форматирование')}
+                onClick={() => m.update(n.id, { marks: undefined })}
+              >
+                <RemoveFormatting />
+              </Button>
+            </div>
           </>
         )}
         {isContainer(n) && (

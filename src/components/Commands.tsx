@@ -71,7 +71,21 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
       document.title = before;
     };
   }, [title]);
-  const meta = <>{m.preview && <meta name="description" content={m.shown?.description} />}</>;
+  const meta = (
+    <>
+      {m.preview && <meta name="description" content={m.shown?.description} />}
+      {p.googleFonts?.map((font) => (
+        <link
+          key={font}
+          rel="stylesheet"
+          href={'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(font) + '&display=swap'}
+        />
+      ))}
+      {p.fonts.map((f) => (
+        <style key={f.family}>{'@font-face{font-family:"' + f.family + '";src:url(' + f.src + ')}'}</style>
+      ))}
+    </>
+  );
   return (
     <>
       {meta}
@@ -111,7 +125,7 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
         />
       )}
       {dialog === 'devices' && (
-        <Modal title={t('Canvas size', 'Размер холста')} close={close}>
+        <Modal title={t('Canvas & breakpoints', 'Холст и разрешения')} close={close}>
           <Devices />
         </Modal>
       )}
@@ -132,6 +146,11 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
             <Keyboard />
             {t('Commands', 'Команды')} Ctrl+K
           </Button>
+        </Modal>
+      )}
+      {dialog === 'fonts' && (
+        <Modal title={t('Manage fonts', 'Шрифты')} close={close}>
+          <Fonts />
         </Modal>
       )}
     </>
@@ -250,6 +269,52 @@ function Devices() {
       >
         {t('Apply', 'Применить')}
       </Button>
+    </>
+  );
+}
+function Fonts() {
+  const m = useEditor(),
+    t = m.t;
+  const [font, rename] = useState('');
+  return (
+    <>
+      <input
+        placeholder={t('Font family', 'Название шрифта')}
+        value={font}
+        onChange={(e) => rename(e.target.value)}
+      />
+      <Button
+        disabled={!/^[\w -]+$/.test(font)}
+        onClick={() => {
+          m.store.edit((p) => ({ ...p, googleFonts: Array.from(new Set([...(p.googleFonts ?? []), font])) }));
+          m.style({ fontFamily: font });
+          m.show(null);
+        }}
+      >
+        Google Fonts
+      </Button>
+      <input
+        type="file"
+        accept=".ttf,.otf,.woff,.woff2"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          const family = font || file.name.split('.')[0].replace(/[^\w -]/g, '');
+          const ext = file.name.split('.').pop()!;
+          if (!/^[\w -]+$/.test(family) || !/^(woff2?|ttf|otf)$/.test(ext)) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const src = 'data:font/' + ext + ';base64,' + String(reader.result).split(',')[1];
+            m.store.edit((p) => ({
+              ...p,
+              fonts: [...p.fonts.filter((f) => f.family !== family), { family, src }],
+            }));
+            m.style({ fontFamily: family });
+            m.show(null);
+          };
+          reader.readAsDataURL(file);
+        }}
+      />
     </>
   );
 }
