@@ -1,3 +1,4 @@
+import { Backend } from './components/backend/Backend';
 import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { Moon, Sun, PanelLeft, PanelRight, ChevronRight, Lock } from 'lucide-react';
 import { EditorContext, useModel, type Translate } from './context/useEditor';
@@ -76,48 +77,53 @@ function Editor({
   settings: ReactNode;
 }) {
   const m = useModel(store, t, notify);
+  const [backend, openBackend] = useState(false);
   return (
     <EditorContext.Provider value={m}>
-      <div className="app">
-        <Header settings={settings} />
-        <div className="work">
-          {!m.preview && m.left && (
-            <Panel side="left">
-              <LeftSidebar />
-            </Panel>
+      {backend ? (
+        <Backend close={() => openBackend(false)} />
+      ) : (
+        <div className="app">
+          <Header settings={settings} openBackend={() => openBackend(true)} />
+          <div className="work">
+            {!m.preview && m.left && (
+              <Panel side="left">
+                <LeftSidebar />
+              </Panel>
+            )}
+            <Canvas />
+            {!m.preview && m.right && (
+              <Panel side="right">
+                <RightSidebar />
+              </Panel>
+            )}
+          </div>
+          {!m.preview && (
+            <footer className="bar foot">
+              <Button title={t('Toggle layers', 'Панель слоёв')} onClick={() => m.setLeft(!m.left)}>
+                <PanelLeft />
+              </Button>
+              <Button onClick={() => m.select()}>Body</Button>
+              {m.selected &&
+                pathTo(m.nodes, m.selected.id).map((n) => (
+                  <span className="row" key={n.id}>
+                    <ChevronRight size={13} />
+                    <Button onClick={() => m.select(n.id)}>{n.name}</Button>
+                  </span>
+                ))}
+              {m.selected && locked(m.nodes, m.selected.id) && <Lock />}
+              <div className="spacer" />
+              <Button onClick={() => m.show('commands')}>
+                {t('Commands', 'Команды')} <kbd>Ctrl K</kbd>
+              </Button>
+              <Button title={t('Toggle properties', 'Панель свойств')} onClick={() => m.setRight(!m.right)}>
+                <PanelRight />
+              </Button>
+            </footer>
           )}
-          <Canvas />
-          {!m.preview && m.right && (
-            <Panel side="right">
-              <RightSidebar />
-            </Panel>
-          )}
+          <Commands settings={settings} />
         </div>
-        {!m.preview && (
-          <footer className="bar foot">
-            <Button title={t('Toggle layers', 'Панель слоёв')} onClick={() => m.setLeft(!m.left)}>
-              <PanelLeft />
-            </Button>
-            <Button onClick={() => m.select()}>Body</Button>
-            {m.selected &&
-              pathTo(m.nodes, m.selected.id).map((n) => (
-                <span className="row" key={n.id}>
-                  <ChevronRight size={13} />
-                  <Button onClick={() => m.select(n.id)}>{n.name}</Button>
-                </span>
-              ))}
-            {m.selected && locked(m.nodes, m.selected.id) && <Lock />}
-            <div className="spacer" />
-            <Button onClick={() => m.show('commands')}>
-              {t('Commands', 'Команды')} <kbd>Ctrl K</kbd>
-            </Button>
-            <Button title={t('Toggle properties', 'Панель свойств')} onClick={() => m.setRight(!m.right)}>
-              <PanelRight />
-            </Button>
-          </footer>
-        )}
-        <Commands settings={settings} />
-      </div>
+      )}
     </EditorContext.Provider>
   );
 }

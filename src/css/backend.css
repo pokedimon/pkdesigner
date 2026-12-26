@@ -1,0 +1,288 @@
+.backendBtn {
+  border: 1px solid var(--line);
+  margin: 0 4px;
+}
+.backend {
+  height: 100dvh;
+  background: var(--soft);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.backend .bar {
+  overflow: auto;
+}
+.backend .bar strong {
+  max-width: 20vw;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.health {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.health:before {
+  content: '';
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: #1cb582;
+}
+.health.paused:before {
+  background: #e8a32e;
+}
+.backend .intro {
+  flex: 1;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 440px;
+  padding: 24px;
+  text-align: center;
+  gap: 14px;
+}
+.backend h1 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.backend p {
+  color: var(--muted);
+  line-height: 1.6;
+}
+.backend .intro .primary {
+  margin-top: 8px;
+  padding: 10px 20px;
+}
+.dbIcon {
+  display: grid;
+  place-items: center;
+  background: var(--tint);
+  color: var(--blue);
+  border-radius: 18px;
+  width: 62px;
+  height: 62px;
+  margin-bottom: 6px;
+}
+.dbIcon svg {
+  width: 28px;
+  height: 28px;
+}
+.dbBody {
+  display: grid;
+  grid-template-columns: clamp(195px, 19vw, 286px) 1fr;
+  min-height: 0;
+  flex: 1;
+}
+.dbBody aside {
+  padding: 18px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  overflow: auto;
+  background: var(--bg);
+  border-right: 1px solid var(--line);
+}
+.dbBody aside > .line {
+  margin: 0 6px 6px;
+}
+.dbBody aside > .btn {
+  justify-content: flex-start;
+  padding: 10px;
+}
+.dbBody aside > .btn span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+  text-align: left;
+}
+.dbBody aside > small {
+  padding: 12px;
+}
+.dbBody main {
+  display: flex;
+  flex-direction: column;
+  padding: 28px clamp(18px, 3vw, 60px);
+  min-width: 0;
+  overflow: auto;
+}
+.dbBody .tabs {
+  padding: 0;
+  gap: 22px;
+  margin: 12px 0 20px;
+}
+.dbBody .toolbar {
+  margin: 0 0 16px;
+}
+.dbBody .toolbar:last-child {
+  margin: 12px 0;
+}
+.dbBody .search {
+  margin: 0;
+  background: var(--bg);
+  width: 280px;
+}
+.dataGrid {
+  overflow: auto;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  min-height: 130px;
+}
+.dataGrid table {
+  width: 100%;
+  font-size: 13px;
+  text-align: left;
+}
+.dataGrid th,
+.dataGrid td {
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+  max-width: 310px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dataGrid th {
+  position: sticky;
+  top: 0;
+  background: var(--soft);
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 550;
+}
+.dataGrid tr:last-child td {
+  border-bottom: none;
+}
+.dataGrid tr:hover {
+  background: var(--soft);
+}
+.dataGrid td .row {
+  justify-content: flex-end;
+}
+.dataGrid svg {
+  width: 15px;
+}
+.noData {
+  padding: 50px 20px;
+  text-align: center;
+  color: var(--muted);
+}
+.backend dialog {
+  width: min(570px, 95vw);
+}
+.backend .dialogBody input[type='checkbox'] {
+  width: 14px;
+  min-height: 14px;
+  accent-color: var(--blue);
+}
+.backend .columnHead {
+  display: grid;
+  align-items: center;
+  gap: 10px;
+  grid-template-columns: 1.3fr 1fr 1fr 34px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.columnEdit {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.columnEdit > .row {
+  margin-top: 7px;
+  gap: 18px;
+}
+.editFooter {
+  margin-top: 10px;
+  justify-content: flex-end;
+}
+.backend .apiError {
+  background: #ffe3e3;
+  color: #992d38;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.apiPanel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  width: min(760px, 100%);
+  background: var(--bg);
+  padding: 24px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+}
+.apiPanel h2:not(:first-child) {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+  margin-top: 8px;
+}
+.apiPanel :is(input:not([type='checkbox']), select, textarea, code, pre) {
+  background: var(--soft);
+  border: 1px solid var(--line);
+  padding: 9px 12px;
+  border-radius: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.apiPanel pre {
+  font-size: 12px;
+  max-height: 300px;
+  overflow: auto;
+}
+.apiPanel textarea {
+  font-family: monospace;
+}
+.apiPanel input[type='number'] {
+  width: 98px;
+}
+@media (max-width: 1300px) {
+  .backendBtn span {
+    display: none;
+  }
+}
+@media (max-width: 720px) {
+  .dbBody {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr;
+  }
+  .dbBody aside {
+    flex-direction: row;
+    padding: 5px;
+  }
+  .dbBody aside > .line {
+    gap: 7px;
+    min-width: 100px;
+    margin: 0;
+  }
+  .dbBody aside > .btn {
+    max-width: 160px;
+  }
+  .dbBody aside > small,
+  .backend .bar strong {
+    display: none;
+  }
+  .dbBody main {
+    padding: 14px;
+  }
+  .dbBody h1 {
+    font-size: 17px;
+  }
+  .dbBody .tabs {
+    gap: 12px;
+  }
+  .dbBody .toolbar {
+    gap: 12px;
+  }
+}

@@ -7,9 +7,17 @@ export default defineConfig({
   server: {
     proxy,
     fs: {
-      deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/instance/**', '**/.venv/**', '**/*.{db,sqlite,sqlite3}*'],
+      deny: [
+        '.env',
+        '.env.*',
+        '*.{crt,pem}',
+        '**/.git/**',
+        '**/instance/**',
+        '**/.venv/**',
+        '**/*.{db,sqlite,sqlite3}*',
+      ],
     },
-    watch: { ignored: ['**/instance/**','**/.venv/**'] },
+    watch: { ignored: ['**/instance/**', '**/.venv/**'] },
   },
   preview: { proxy },
 });

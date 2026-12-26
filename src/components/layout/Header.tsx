@@ -1,4 +1,5 @@
 import {
+  Database,
   ChevronDown,
   Monitor,
   Tablet,
@@ -18,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useEditor } from '../../context/useEditor';
 import { Logo, Button, Status } from '../common/UI';
-export function Header({ settings }: { settings: React.ReactNode }) {
+export function Header({ settings, openBackend }: { settings: React.ReactNode; openBackend: () => void }) {
   const m = useEditor();
   const { store, t, width, preview, zoom, setZoom, setDevice } = m;
   return (
@@ -104,6 +105,12 @@ export function Header({ settings }: { settings: React.ReactNode }) {
       </div>
       <div className="row">
         <Status {...store} t={t} />
+        {!preview && (
+          <Button title={t('Backend', 'Бэкенд')} className="backendBtn" onClick={openBackend}>
+            <Database />
+            <span>{t('Backend', 'Бэкенд')}</span>
+          </Button>
+        )}
         {!preview && (
           <>
             <Button title={t('Version history', 'История версий')} onClick={() => m.show('versions')}>

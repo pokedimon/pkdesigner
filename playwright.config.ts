@@ -12,7 +12,7 @@ export default defineConfig({
   },
   webServer: {
     command: 'npm run backend',
-    env: { PK_PORT:'5182', PK_EPHEMERAL:'1' },
+    env: { PK_PORT: '5182', PK_EPHEMERAL: '1' },
     url: 'http://127.0.0.1:5182/api/health',
   },
 });
