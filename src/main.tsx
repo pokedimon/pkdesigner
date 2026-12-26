@@ -1,11 +1,18 @@
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
-import { starter } from './utils/initialElements.ts';
-import { entry } from './utils/projects.ts';
+import { load } from './utils/storage.ts';
 import '@fontsource-variable/inter';
 import '@fontsource/dm-serif-display/latin-400.css';
 import './css/output.css';
 import './css/editor.css';
 const root = createRoot(document.getElementById('root')!);
-const p = starter();
-root.render(<App initial={{ entries: [entry(p)], current: p.id, pageId: p.home }} />);
+load()
+  .then((workspace) => root.render(<App initial={workspace} />))
+  .catch(() => {
+    root.render(
+      <p>
+        Не удалось открыть IndexedDB. Разрешите локальное хранилище и обновите страницу. / Enable browser
+        storage and reload.
+      </p>,
+    );
+  });

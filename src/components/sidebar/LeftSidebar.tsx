@@ -31,7 +31,7 @@ import { Button } from '../common/UI';
 import { ELEMENT_PRESETS } from '../../utils/elementPresets';
 import { isText, isContainer, type ElementNode } from '../../types/editor';
 import { pathTo } from '../../utils/treeUtils';
-
+import { clearDrop, draggable, dropZone, start } from '../dnd';
 const icons = [
   Square,
   LayoutGrid,
@@ -106,7 +106,7 @@ export function LeftSidebar() {
           />
         </label>
         {panel === 'layers' ? (
-          <div className="tree">
+          <div className="tree" {...dropZone(m)}>
             <div className="line">
               <strong>{t('Layers', 'Слои')}</strong>
               <Button
@@ -122,7 +122,7 @@ export function LeftSidebar() {
             {m.nodes.map((n) => (
               <Layer key={n.id} n={n} depth={0} search={search.toLowerCase()} />
             ))}
-            {!m.nodes.length && <p className="hint">{t('Add an element', 'Добавьте элемент')}</p>}
+            {!m.nodes.length && <p className="hint">{t('Drag elements here', 'Перетащите элементы сюда')}</p>}
           </div>
         ) : (
           ['Layout', 'Typography', 'Controls', 'Media'].map((cat, i) => {
@@ -139,7 +139,13 @@ export function LeftSidebar() {
                     {items.map(({ preset, j }) => {
                       const Icon = icons[j];
                       return (
-                        <Button key={j} onClick={() => m.insert([preset.createNode()], m.into)}>
+                        <Button
+                          draggable
+                          key={j}
+                          onDragStart={(e) => start(e, 'add:' + j)}
+                          onDragEnd={clearDrop}
+                          onClick={() => m.insert([preset.createNode()], m.into)}
+                        >
                           <Icon />
                           {t(preset.title, labels[j])}
                         </Button>
@@ -188,7 +194,7 @@ function Layer({ n, depth, search }: { n: ElementNode; depth: number; search: st
       <div
         className={'layer ' + (m.ids.includes(n.id) ? 'active' : m.hover === n.id ? 'over' : '')}
         style={{ paddingLeft: Math.min(depth * 15, 100) }}
-
+        {...draggable(m, n)}
         onMouseEnter={() => m.hoverId(n.id)}
         onMouseLeave={() => m.hoverId('')}
         onContextMenu={(e) => {
@@ -204,7 +210,7 @@ function Layer({ n, depth, search }: { n: ElementNode; depth: number; search: st
           className="name"
           style={{ opacity: n.isHidden ? 0.5 : 1 }}
           onDoubleClick={() => m.show('rename')}
-          onClick={() => m.select(n.id)}
+          onClick={(e) => m.select(n.id, e.shiftKey)}
         >
           <Icon />
           {n.name}

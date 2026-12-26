@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from 'react';
+import { createContext, useContext, useState, useRef } from 'react';
 import type { Store } from './workspace.ts';
 import { type ElementNode, type ElementStyles, type State, isContainer } from '../types/editor.ts';
 import {
@@ -9,14 +9,16 @@ import {
   locked,
   roots,
   place,
+  pathTo,
   type Target,
 } from '../utils/treeUtils.ts';
 import { pageNodes, withTree } from '../utils/projects.ts';
-
+import { ELEMENT_PRESETS } from '../utils/elementPresets.ts';
 import { patch } from '../utils/styles.ts';
 export type Translate = (en: string, ru: string) => string;
 export type Panel = 'layers' | 'insert';
 type Dialog = 'commands' | 'devices' | 'settings' | 'shortcuts' | 'rename' | 'fonts' | null;
+type Clipboard = { nodes?: ElementNode[]; style?: ElementNode };
 export function useModel(store: Store, t: Translate, notify: (message: string) => void) {
   const {
     edit,
@@ -43,7 +45,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   }
   const [dialog, show] = useState<Dialog>(null);
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
-
+  const clipboard = useRef<Clipboard>({});
   const [zoom, setZoom] = useState(0);
   const [preview, setPreview] = useState(false);
   const [device, chooseDevice] = useState(1440);
@@ -67,8 +69,10 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const [background, setBackground] = useState('');
   const [center, centerOn] = useState(0);
 
-  function select(id?: string) {
-    selectIds(id ? [id] : []);
+  function select(id?: string, more = false) {
+    selectIds((old) =>
+      !id ? [] : more ? (old.includes(id) ? old.filter((i) => i !== id) : [...old, id]) : [id],
+    );
     setState('Default');
   }
   function togglePreview() {
@@ -110,17 +114,35 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const current = roots(nodes, ids);
   const after: Target = current.length ? { id: current[current.length - 1].id, where: 'after' } : null;
   const into: Target = selected && isContainer(selected) ? { id: selected.id, where: 'inside' } : after;
+  function drop(payload: string, target: Target) {
+    if (payload.startsWith('add:')) {
+      const preset = ELEMENT_PRESETS[Number(payload.slice(4))];
+      if (preset) insert([preset.createNode()], target);
+    } else if (payload.startsWith('move:')) insert(roots(nodes, payload.slice(5).split(',')), target, true);
+  }
   function remove() {
     if (current.some((n) => locked(nodes, n.id))) return;
     change((tree) => current.reduce((a, n) => deleteNodeFromTree(a, n.id), tree));
     select();
   }
   function command(name: string) {
+    const clip = clipboard.current;
     setMenu(null);
     show(null);
+    if (name === 'paste' && clip.nodes)
+      insert(
+        clip.nodes.map((n) => cloneNodeWithFreshIds(n)),
+        into,
+      );
     if (!selected) return;
-
+    const path = pathTo(nodes, selected.id);
     switch (name) {
+      case 'copy':
+      case 'cut':
+        clipboard.current = { ...clip, nodes: current };
+        if (name === 'cut') remove();
+        else notify(t('Copied', 'Скопировано'));
+        break;
       case 'duplicate':
         insert(
           current.map((n) => cloneNodeWithFreshIds(n)),
@@ -130,6 +152,48 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
       case 'delete':
         remove();
         break;
+      case 'copyStyle':
+        clipboard.current = { ...clip, style: selected };
+        notify(t('Styles copied', 'Стили скопированы'));
+        break;
+      case 'pasteStyle':
+        if (clip.style) each((n) => ({ ...n, styles: clip.style!.styles, variants: clip.style!.variants }));
+        break;
+      case 'rename':
+        show('rename');
+        break;
+      case 'parent':
+        select(path.at(-2)?.id);
+        break;
+      case 'child':
+        select(selected.children?.[0]?.id);
+        break;
+      case 'group': {
+        if (current.some((n) => locked(nodes, n.id) || ['header', 'footer'].includes(n.tag))) return;
+        const group = ELEMENT_PRESETS[0].createNode();
+        group.name = 'Group';
+        group.styles = { display: 'block' };
+        group.children = current;
+        const [first, ...rest] = current;
+        change((tree) =>
+          updateNodeInTree(
+            rest.reduce((a, n) => deleteNodeFromTree(a, n.id), tree),
+            first.id,
+            () => group,
+          ),
+        );
+        select(group.id);
+        break;
+      }
+      case 'ungroup': {
+        if (!selected.children?.length || locked(nodes, selected.id)) return;
+        const children = selected.children;
+        change((tree) =>
+          deleteNodeFromTree(place(tree, children, { id: selected.id, where: 'before' }), selected.id),
+        );
+        selectIds(children.map((n) => n.id));
+        break;
+      }
     }
   }
   const shown = page;
@@ -183,7 +247,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     style,
     insert,
     into,
-
+    drop,
     command,
   };
 }

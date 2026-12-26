@@ -3,6 +3,8 @@ import { useEditor } from '../../context/useEditor';
 import { type ElementNode, isText, isContainer } from '../../types/editor';
 import { resolve } from '../../utils/styles';
 
+import { draggable } from '../dnd';
+
 export function CanvasNode({
   node: n,
   width,
@@ -64,7 +66,7 @@ export function CanvasNode({
       e.stopPropagation();
       if (!preview) {
         e.preventDefault();
-        if (!passive && !editing) m.select(n.id);
+        if (!passive && !editing) m.select(n.id, e.shiftKey);
         return;
       }
       if (n.disabled) {
@@ -78,6 +80,8 @@ export function CanvasNode({
     : passive
       ? {}
       : {
+          ...draggable(m, n),
+          draggable: !editing && !blocked,
           onMouseOver: (e: MouseEvent) => {
             e.stopPropagation();
             m.hoverId(n.id);

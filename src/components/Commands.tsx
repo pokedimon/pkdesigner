@@ -5,7 +5,17 @@ import { Button, Modal, TextDialog } from './common/UI';
 import { devices } from '../utils/projects';
 
 const commands = [
+  ['copy', 'Copy', 'Копировать', 'Ctrl+C'],
+  ['cut', 'Cut', 'Вырезать', 'Ctrl+X'],
+  ['paste', 'Paste', 'Вставить', 'Ctrl+V'],
   ['duplicate', 'Duplicate', 'Дублировать', 'Ctrl+D'],
+  ['copyStyle', 'Copy styles', 'Скопировать стили', 'Ctrl+Shift+C'],
+  ['pasteStyle', 'Paste styles', 'Вставить стили', 'Ctrl+Shift+V'],
+  ['rename', 'Rename layer', 'Имя слоя', 'F2'],
+  ['group', 'Wrap in container', 'Сгруппировать', 'Ctrl+G'],
+  ['ungroup', 'Ungroup', 'Разгруппировать', 'Ctrl+Shift+G'],
+  ['parent', 'Select parent', 'Выбрать родителя', '↑'],
+  ['child', 'First child', 'Дочерний слой', '↓'],
   ['delete', 'Delete', 'Удалить', 'Delete'],
 ];
 export function Commands({ settings }: { settings: React.ReactNode }) {
@@ -21,6 +31,12 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
         if (m.preview) m.togglePreview();
         else if (m.menu) m.setMenu(null);
         else m.select();
+        return;
+      }
+      if (ctrl && k === 'S') {
+        e.preventDefault();
+        if (e.target instanceof HTMLElement) e.target.blur();
+        store.save();
         return;
       }
       if (m.preview || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName)) return;
@@ -136,7 +152,8 @@ function Actions({ palette = false }) {
         m.centerOn((v) => -Math.abs(v) - 1);
       },
     ],
-
+    ['center', 'Center selection', 'Центрировать слой', '', () => m.centerOn((v) => Math.abs(v) + 1)],
+    ['save', 'Save', 'Сохранить', 'Ctrl+S', m.store.save],
     ['undo', 'Undo', 'Отмена', 'Ctrl+Z', m.store.undo],
     ['redo', 'Redo', 'Повтор', 'Ctrl+Y', m.store.redo],
     ['devices', 'Canvas settings', 'Холст', '', () => m.show('devices')],
@@ -185,6 +202,14 @@ function Actions({ palette = false }) {
           </Button>
         ))}
       </div>
+      {palette && (
+        <small>
+          {t(
+            'Hold Space to pan. Hold Alt to measure or adjust spacing. Shift selects multiple layers.',
+            'Пробел — перемещение. Alt — расстояния и отступы. Shift — выбор нескольких слоёв.',
+          )}
+        </small>
+      )}
     </>
   );
 }

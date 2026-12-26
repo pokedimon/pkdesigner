@@ -12,9 +12,10 @@ import {
   Settings2,
   Maximize,
   Scan,
+  Grid2x2,
 } from 'lucide-react';
 import { useEditor } from '../../context/useEditor';
-import { Logo, Button } from '../common/UI';
+import { Logo, Button, Status } from '../common/UI';
 export function Header({ settings }: { settings: React.ReactNode }) {
   const m = useEditor();
   const { store, t, width, preview, zoom, setZoom, setDevice } = m;
@@ -91,6 +92,7 @@ export function Header({ settings }: { settings: React.ReactNode }) {
         </Button>
       </div>
       <div className="row">
+        <Status {...store} t={t} />
         <div className="wide row">{settings}</div>
         <Button
           className="primary"
@@ -109,6 +111,13 @@ export function Tools() {
     t = m.t;
   return (
     <div className="tools row">
+      <Button
+        title={t('Grid & rulers', 'Сетка и линейки')}
+        className={m.guides ? 'active' : ''}
+        onClick={() => m.setGuides(!m.guides)}
+      >
+        <Grid2x2 />
+      </Button>
       <Button
         title={t('Fit to screen (Ctrl+0)', 'Вписать (Ctrl+0)')}
         onClick={() => {

@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import type { Workspace, Project, Entry } from '../types/editor.ts';
-
+import { save } from '../utils/storage.ts';
 type Session = { data: Workspace; past: Project[]; future: Project[]; key?: string; time?: number };
 function session(data: Workspace): Session {
   return { data, past: [], future: [] };
@@ -18,6 +18,36 @@ function changed(s: Session, project: Project, time: number) {
 export function useWorkspace(initial: Workspace) {
   const [state, set] = useState(() => session(initial));
   const { data, past, future } = state;
+  const [saved, setSaved] = useState<Workspace | null>(null);
+  const [error, setError] = useState('');
+  const [retry, forceSave] = useState(0);
+  const queue = useRef(Promise.resolve());
+  useEffect(() => {
+    let alive = true;
+    queue.current = queue.current
+      .then(() => (alive ? save(data) : undefined))
+      .then(() => {
+        if (alive) {
+          setError('');
+          setSaved(data);
+        }
+      })
+      .catch((e) => {
+        if (alive) setError(e.message === 'conflict' ? 'conflict' : 'error');
+      });
+    return () => {
+      alive = false;
+    };
+  }, [data, retry]);
+  useEffect(() => {
+    if (saved === data && !error) return;
+    const warn = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [data, saved, error]);
   function edit(update: (p: Project) => Project, key?: string) {
     const time = Date.now();
     set((s) => {
@@ -55,6 +85,8 @@ export function useWorkspace(initial: Workspace) {
     redo: () => step(true),
     canUndo: !!past.length,
     canRedo: !!future.length,
+    status: error || (saved === data ? 'saved' : 'saving'),
+    save: () => forceSave((v) => v + 1),
   };
 }
 export type Store = ReturnType<typeof useWorkspace>;
