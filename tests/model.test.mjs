@@ -60,3 +60,14 @@ test('routing, unique slugs and shared regions', () => {
   const changed = withTree(p, home, [...p.header, ...home.nodes]);
   assert.ok(!pageNodes(changed, dest).includes(p.footer[0]));
 });
+
+test('data bindings survive JSON export without allowing credentials or arbitrary paths', () => {
+  const project = starter();
+  const heading = project.pages[0].nodes[0].children[1];
+  heading.binding = { kind: 'record', table: 'trips', field: 'city', id: 2 };
+  assert.deepEqual(projectSchema.parse(JSON.parse(JSON.stringify(project))), project);
+  heading.binding.key = 'not-allowed';
+  assert.equal(projectSchema.safeParse(project).success, false);
+  heading.binding = { kind: 'list', table: '../other', limit: 5 };
+  assert.equal(projectSchema.safeParse(project).success, false);
+});

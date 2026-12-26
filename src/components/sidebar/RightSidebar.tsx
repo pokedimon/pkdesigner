@@ -1,3 +1,4 @@
+import { DataPanel } from '../backend/DataPanel';
 import { useRef, useState } from 'react';
 import { Bold, Underline, Strikethrough, RemoveFormatting, House, Trash2, EyeOff, Eye } from 'lucide-react';
 import { useEditor } from '../../context/useEditor';
@@ -22,9 +23,13 @@ export function RightSidebar() {
   return (
     <>
       <div className="tabs">
-        {(['design', 'page'] as const).map((id, i) => (
+        {(['design', 'data', 'page'] as const).map((id) => (
           <Button key={id} className={id === tab ? 'under' : ''} onClick={() => m.setTab(id)}>
-            {i ? t('Page', 'Страница') : t('Design', 'Дизайн')}
+            {id === 'page'
+              ? t('Page', 'Страница')
+              : id === 'data'
+                ? t('Data', 'Данные')
+                : t('Design', 'Дизайн')}
           </Button>
         ))}
       </div>
@@ -32,7 +37,11 @@ export function RightSidebar() {
         {tab === 'page' ? (
           <PageSettings />
         ) : n ? (
-          <Properties />
+          tab === 'data' ? (
+            <DataPanel />
+          ) : (
+            <Properties />
+          )
         ) : (
           <div className="hint">
             {t('Select a layer to edit its properties.', 'Выберите слой для редактирования.')}

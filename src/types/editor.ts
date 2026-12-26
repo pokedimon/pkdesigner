@@ -93,9 +93,29 @@ const attributes = z.strictObject({
   page: id.optional(),
 });
 const layer = z.partialRecord(z.enum(states), styles);
+const column = z.string().regex(/^[a-z][a-z0-9_]{0,47}$/);
+const binding = z.discriminatedUnion('kind', [
+  z.strictObject({
+    kind: z.literal('record'),
+    table: column,
+    field: column,
+    id: z.int().positive().optional(),
+  }),
+  z.strictObject({ kind: z.literal('list'), table: column, limit: z.int().min(1).max(100) }),
+  z.strictObject({ kind: z.literal('field'), field: column }),
+  z.strictObject({ kind: z.literal('form'), table: column }),
+  z.strictObject({
+    kind: z.literal('input'),
+    field: column,
+    type: z.enum(['text', 'integer', 'number', 'boolean', 'date', 'email']),
+    required: z.boolean(),
+  }),
+]);
+export type Binding = z.infer<typeof binding>;
 const baseNode = z.strictObject({
   id,
   tag: z.enum(tags),
+  binding: binding.optional(),
   name: z.string(),
   textContent: z.string().optional(),
   attributes,

@@ -1,3 +1,6 @@
+import { LiveData, LiveForm } from '../backend/LiveData';
+import { url } from '../../types/editor';
+import type { Row } from '../../utils/backend';
 import { createElement, useState, type CSSProperties, type MouseEvent } from 'react';
 import { useEditor } from '../../context/useEditor';
 import { type ElementNode, type State, isText, isContainer } from '../../types/editor';
@@ -40,24 +43,47 @@ export function Thumbnail({ nodes }: { nodes: ElementNode[] }) {
     </div>
   );
 }
-export function CanvasNode({
-  node: n,
-  width,
-  passive = false,
-  parentLocked = false,
-}: {
+type NodeProps = {
   node: ElementNode;
   width: number;
   passive?: boolean;
   parentLocked?: boolean;
-}) {
+  record?: Row;
+  form?: boolean;
+};
+export function CanvasNode(props: NodeProps) {
+  const { preview } = useEditor();
+  const n = props.node,
+    b = n.binding;
+  if (n.isHidden) return null;
+  if (preview && b && !props.form && !props.record) {
+    if (b.kind === 'list' || b.kind === 'record') {
+      return (
+        <LiveData binding={b}>{(row) => <RenderedNode key={row.id} {...props} record={row} />}</LiveData>
+      );
+    }
+    if (b.kind === 'form' && isContainer(n))
+      return (
+        <LiveForm table={b.table}>
+          <RenderedNode {...props} form />
+        </LiveForm>
+      );
+  }
+  return <RenderedNode {...props} />;
+}
+function RenderedNode({ node: n, width, passive = false, parentLocked = false, record, form }: NodeProps) {
   const m = useEditor(),
     { preview } = m;
   const [editing, edit] = useState(false);
   const [mode, setMode] = useState<State>('Default');
   const selected = !passive && !preview && m.ids.includes(n.id);
   const blocked = parentLocked || n.isLocked;
-  if (n.isHidden) return null;
+  const b = n.binding;
+  const input = form && b?.kind === 'input' ? b : null;
+  const value =
+    record && (b?.kind === 'field' || b?.kind === 'record') && Object.hasOwn(record, b.field)
+      ? String(record[b.field] ?? '')
+      : undefined;
   const state = selected ? m.state : n.disabled ? 'Disabled' : preview ? mode : 'Default';
   const styles = resolve(n, m.project.widths, width, state);
   const a = n.attributes;
@@ -89,9 +115,29 @@ export function CanvasNode({
     'data-selected': selected || undefined,
     'data-hover': (!passive && !preview && m.hover === n.id) || undefined,
     style: css,
-    src: a.src || undefined,
+    src:
+      n.tag === 'img' && value !== undefined
+        ? url.safeParse(value).success && value
+          ? value
+          : undefined
+        : a.src || undefined,
+    'data-column': input?.field,
+    'data-kind': input?.type,
+    'aria-label': input?.field,
+    required: input?.required,
+    step: input?.type === 'number' ? 'any' : undefined,
     alt: a.alt,
-    type: a.type,
+    type:
+      form && n.tag === 'button' && !page
+        ? 'submit'
+        : input
+          ? input.type === 'integer'
+            ? 'number'
+            : input.type === 'boolean'
+              ? 'text'
+              : input.type
+          : a.type,
+    pattern: input?.type === 'boolean' ? 'true|false' : undefined,
     placeholder: a.placeholder,
     rows: a.rows ? Number(a.rows) : undefined,
     disabled: preview && n.disabled,
@@ -175,13 +221,21 @@ export function CanvasNode({
   const children = isContainer(n) ? (
     n.children?.length ? (
       n.children.map((child) => (
-        <CanvasNode key={child.id} node={child} width={width} passive={passive} parentLocked={blocked} />
+        <CanvasNode
+          key={child.id}
+          node={child}
+          record={record}
+          form={form}
+          width={width}
+          passive={passive}
+          parentLocked={blocked}
+        />
       ))
     ) : !preview ? (
       <div className="dropHint">{m.t('Drop here', 'Поместите сюда')}</div>
     ) : null
   ) : isText(n) ? (
-    rich(n)
+    (value ?? rich(n))
   ) : undefined;
   return createElement(n.tag, { ...common, ...handlers }, children);
 }

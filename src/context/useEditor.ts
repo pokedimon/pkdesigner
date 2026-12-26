@@ -91,7 +91,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const [guides, setGuides] = useState(false);
   const [background, setBackground] = useState('');
   const [center, centerOn] = useState(0);
-  const [tab, setTab] = useState<'design' | 'page'>('design');
+  const [tab, setTab] = useState<'design' | 'data' | 'page'>('design');
   function select(id?: string, more = false) {
     selectIds((old) =>
       !id ? [] : more ? (old.includes(id) ? old.filter((i) => i !== id) : [...old, id]) : [id],
