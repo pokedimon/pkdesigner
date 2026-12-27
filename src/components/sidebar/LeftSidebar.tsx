@@ -35,7 +35,6 @@ import { useEditor, type Panel } from '../../context/useEditor';
 import { Button } from '../common/UI';
 import { ELEMENT_PRESETS } from '../../utils/elementPresets';
 import { isText, isContainer, type ElementNode } from '../../types/editor';
-import { pathTo } from '../../utils/treeUtils';
 import { clearDrop, draggable, dropZone, start } from '../dnd';
 const icons = [
   Square,
@@ -274,7 +273,7 @@ function Layer({ n, depth, search }: { n: ElementNode; depth: number; search: st
   const m = useEditor(),
     { t } = m;
   const [fold, toggle] = useState<boolean>();
-  const path = m.selected ? pathTo(m.nodes, m.selected.id) : [];
+  const path = m.selectedPath;
   const has = !!n.children?.length;
   const collapsed =
     !search && (fold ?? ((depth > 0 || n.tag === 'header' || n.tag === 'footer') && !path.includes(n)));
@@ -301,14 +300,14 @@ function Layer({ n, depth, search }: { n: ElementNode; depth: number; search: st
   return (
     <>
       <div
-        className={'layer ' + (m.ids.includes(n.id) ? 'active' : m.hover === n.id ? 'over' : '')}
+        className={'layer ' + (m.selectedIds.has(n.id) ? 'active' : m.hover === n.id ? 'over' : '')}
         style={{ paddingLeft: Math.min(depth * 15, 100) }}
         {...draggable(m, n)}
         onMouseEnter={() => m.hoverId(n.id)}
         onMouseLeave={() => m.hoverId('')}
         onContextMenu={(e) => {
           e.preventDefault();
-          if (!m.ids.includes(n.id)) m.select(n.id);
+          if (!m.selectedIds.has(n.id)) m.select(n.id);
           m.setMenu({ x: e.clientX, y: e.clientY });
         }}
       >

@@ -41,39 +41,55 @@ export function cloneNodeWithFreshIds(node: ElementNode, rename = true): Element
   };
 }
 
-// Immutably updates a specific node in the tree
+// Copy only changed branches so undo history can share the untouched subtrees.
+export function updateNodes(
+  nodes: ElementNode[],
+  ids: ReadonlySet<string>,
+  updater: (node: ElementNode) => ElementNode,
+  respectLocks = true,
+): ElementNode[] {
+  let result = nodes;
+  for (const [i, node] of nodes.entries()) {
+    if (respectLocks && node.isLocked) continue;
+    const children = node.children && updateNodes(node.children, ids, updater, respectLocks);
+    const current = children === node.children ? node : { ...node, children };
+    const next = ids.has(node.id) ? updater(current) : current;
+    if (next !== node) {
+      if (result === nodes) result = nodes.slice();
+      result[i] = next;
+    }
+  }
+  return result;
+}
+
 export function updateNodeInTree(
   nodes: ElementNode[],
   id: string,
   updater: (node: ElementNode) => ElementNode,
 ): ElementNode[] {
-  return nodes.map((node) => {
-    if (node.id === id) {
-      return updater(node);
-    }
-    if (node.children && node.children.length > 0) {
-      return {
-        ...node,
-        children: updateNodeInTree(node.children, id, updater),
-      };
-    }
-    return node;
-  });
+  return updateNodes(nodes, new Set([id]), updater, false);
 }
 
-// Immutably removes a node from anywhere in the tree
-export function deleteNodeFromTree(nodes: ElementNode[], id: string): ElementNode[] {
-  return nodes
-    .filter((node) => node.id !== id)
-    .map((node) => {
-      if (node.children && node.children.length > 0) {
-        return {
-          ...node,
-          children: deleteNodeFromTree(node.children, id),
-        };
+export function removeNodes(nodes: ElementNode[], ids: ReadonlySet<string>): ElementNode[] {
+  let result = nodes;
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const node = nodes[i];
+    if (ids.has(node.id)) {
+      if (result === nodes) result = nodes.slice();
+      result.splice(i, 1);
+    } else if (node.children) {
+      const children = removeNodes(node.children, ids);
+      if (children !== node.children) {
+        if (result === nodes) result = nodes.slice();
+        result[i] = { ...node, children };
       }
-      return node;
-    });
+    }
+  }
+  return result;
+}
+
+export function deleteNodeFromTree(nodes: ElementNode[], id: string) {
+  return removeNodes(nodes, new Set([id]));
 }
 
 import { isContainer } from '../types/editor.ts';
@@ -90,13 +106,23 @@ export function locked(nodes: ElementNode[], id: string) {
   return pathTo(nodes, id).some((n) => n.isLocked);
 }
 export function roots(nodes: ElementNode[], ids: string[]): ElementNode[] {
-  return nodes.flatMap((n) => (ids.includes(n.id) ? [n] : roots(n.children ?? [], ids)));
+  if (!ids.length) return [];
+  const selected = new Set(ids);
+  const items: ElementNode[] = [];
+  function walk(branch: ElementNode[]) {
+    for (const n of branch) {
+      if (selected.has(n.id)) items.push(n);
+      else if (n.children) walk(n.children);
+    }
+  }
+  walk(nodes);
+  return items;
 }
 export type Target = { id: string; where: 'before' | 'after' | 'inside' } | null;
 export function place(nodes: ElementNode[], items: ElementNode[], target: Target, moving = false) {
   if (!items.length || items.some((n) => moving && locked(nodes, n.id))) return nodes;
   if (target && (findNodeById(items, target.id) || locked(nodes, target.id))) return nodes;
-  const rest = moving ? items.reduce((tree, item) => deleteNodeFromTree(tree, item.id), nodes) : nodes;
+  const rest = moving ? removeNodes(nodes, new Set(items.map((item) => item.id))) : nodes;
   if (!target) return [...rest, ...items];
   const match = findParentAndIndex(rest, target.id);
   if (!match) return nodes;

@@ -1,3 +1,4 @@
+import { version } from '../../package.json';
 import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 import { CodeXml, Download, Folder, Plus, RotateCcw, Keyboard, History } from 'lucide-react';
 import { useEditor } from '../context/useEditor';
@@ -162,7 +163,11 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
               }}
             />
           </label>
-          <div className="row">{settings}</div>
+          <div className="row">
+            {settings}
+            <div className="spacer" />
+            <small>PKDesigner v{version}</small>
+          </div>
           <Button onClick={() => show('commands')}>
             <Keyboard />
             {t('Commands', 'Команды')} Ctrl+K

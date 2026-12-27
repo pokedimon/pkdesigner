@@ -1,9 +1,10 @@
-import { createContext, useContext, useState, useRef, useEffect } from 'react';
+import { createContext, useContext, useState, useMemo, useRef, useEffect } from 'react';
 import type { Store } from './workspace.ts';
 import { type ElementNode, type ElementStyles, type Page, type State, isContainer } from '../types/editor.ts';
 import {
   cloneNodeWithFreshIds,
-  findNodeById,
+  updateNodes,
+  removeNodes,
   deleteNodeFromTree,
   updateNodeInTree,
   locked,
@@ -37,12 +38,23 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     navigate,
   } = store;
   const page = project.pages.find((q) => q.id === store.data.pageId) ?? project.pages[0];
-  const nodes = pageNodes(project, page);
-  const [selection, selectIds] = useState<string[]>(() =>
-    findNodeById(nodes, 'hero_heading') ? ['hero_heading'] : [],
-  );
-  const ids = selection.filter((id) => findNodeById(nodes, id));
-  const selected = findNodeById(nodes, ids.at(-1) ?? '');
+  const nodes = useMemo(() => pageNodes(project, page), [project, page]);
+  const byId = useMemo(() => {
+    const map = new Map<string, ElementNode>();
+    function walk(branch: ElementNode[]) {
+      for (const n of branch) {
+        map.set(n.id, n);
+        if (n.children) walk(n.children);
+      }
+    }
+    walk(nodes);
+    return map;
+  }, [nodes]);
+  const [selection, selectIds] = useState<string[]>(() => (byId.has('hero_heading') ? ['hero_heading'] : []));
+  const ids = useMemo(() => selection.filter((id) => byId.has(id)), [selection, byId]);
+  const selectedIds = useMemo(() => new Set(ids), [ids]);
+  const selected = byId.get(ids.at(-1) ?? '') ?? null;
+  const selectedPath = useMemo(() => (selected ? pathTo(nodes, selected.id) : []), [nodes, selected]);
   const [hover, hoverId] = useState('');
   const [panel, setPanel] = useState<Panel>('layers');
   const [right, toggleRight] = useState(() => innerWidth > 720);
@@ -170,7 +182,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     change((tree) => updateNodeInTree(tree, id, (n) => ({ ...n, ...values })), key && id + key);
   }
   function each(fn: (n: ElementNode) => ElementNode, key?: string) {
-    change((tree) => ids.reduce((a, id) => (locked(tree, id) ? a : updateNodeInTree(a, id, fn)), tree), key);
+    change((tree) => updateNodes(tree, selectedIds, fn), key);
   }
   function style(values: ElementStyles, merge = true) {
     each(
@@ -188,7 +200,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     setTab('design');
     setState('Default');
   }
-  const current = roots(nodes, ids);
+  const current = useMemo(() => roots(nodes, ids), [nodes, ids]);
   const after: Target = current.length ? { id: current[current.length - 1].id, where: 'after' } : null;
   const into: Target = selected && isContainer(selected) ? { id: selected.id, where: 'inside' } : after;
   function drop(payload: string, target: Target) {
@@ -199,7 +211,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   }
   function remove() {
     if (current.some((n) => locked(nodes, n.id))) return;
-    change((tree) => current.reduce((a, n) => deleteNodeFromTree(a, n.id), tree));
+    change((tree) => removeNodes(tree, selectedIds));
     select();
   }
   function command(name: string) {
@@ -212,7 +224,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
         into,
       );
     if (!selected) return;
-    const path = pathTo(nodes, selected.id);
+    const path = selectedPath;
     switch (name) {
       case 'copy':
       case 'cut':
@@ -263,7 +275,12 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
         break;
       }
       case 'ungroup': {
-        if (!selected.children?.length || locked(nodes, selected.id)) return;
+        if (
+          !selected.children?.length ||
+          locked(nodes, selected.id) ||
+          ['header', 'footer'].includes(selected.tag)
+        )
+          return;
         const children = selected.children;
         change((tree) =>
           deleteNodeFromTree(place(tree, children, { id: selected.id, where: 'before' }), selected.id),
@@ -284,6 +301,8 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     nodes,
     selected,
     ids,
+    selectedIds,
+    selectedPath,
     select,
     selectIds,
     hover,

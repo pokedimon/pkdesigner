@@ -1,3 +1,4 @@
+import { version } from '../package.json';
 import { Backend } from './components/backend/Backend';
 import { useEffect, useState, useRef, type ReactNode } from 'react';
 import { Moon, Sun, PanelLeft, PanelRight, ChevronRight, Lock } from 'lucide-react';
@@ -11,7 +12,7 @@ import { Canvas } from './components/canvas/Canvas';
 import { Commands } from './components/Commands';
 import { Button } from './components/common/UI';
 import type { Workspace } from './types/editor';
-import { pathTo, locked } from './utils/treeUtils';
+import { locked } from './utils/treeUtils';
 
 function usePreference(key: string, initial: string) {
   const [value, set] = useState(() => localStorage.getItem('pk:' + key) ?? initial);
@@ -105,7 +106,7 @@ function Editor({
               </Button>
               <Button onClick={() => m.select()}>Body</Button>
               {m.selected &&
-                pathTo(m.nodes, m.selected.id).map((n) => (
+                m.selectedPath.map((n) => (
                   <span className="row" key={n.id}>
                     <ChevronRight size={13} />
                     <Button onClick={() => m.select(n.id)}>{n.name}</Button>
@@ -113,6 +114,7 @@ function Editor({
                 ))}
               {m.selected && locked(m.nodes, m.selected.id) && <Lock />}
               <div className="spacer" />
+              <small className="editorVersion">v{version}</small>
               <Button onClick={() => m.show('commands')}>
                 {t('Commands', 'Команды')} <kbd>Ctrl K</kbd>
               </Button>

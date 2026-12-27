@@ -200,3 +200,13 @@ test('new project round trip with empty editor, CSS and reset', async ({ page: p
   await p.reload();
   await expect(p.locator('.paper h1')).toHaveCSS('font-size', '36px');
 });
+
+test('editor and server report the same version and index is never cached', async ({ page }) => {
+  const response = await page.request.get('/api/health');
+  const { version } = await response.json();
+  expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+  await expect(page.locator('.foot .editorVersion')).toHaveText('v' + version);
+  await page.getByTitle('Project settings').click();
+  await expect(page.locator('dialog')).toContainText('PKDesigner v' + version);
+  expect((await page.request.get('/')).headers()['cache-control']).toContain('no-store');
+});

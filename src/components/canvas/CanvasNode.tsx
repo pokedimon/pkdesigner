@@ -80,7 +80,7 @@ function RenderedNode({ node: n, width, passive = false, parentLocked = false, r
     { preview } = m;
   const [editing, edit] = useState(false);
   const [mode, setMode] = useState<State>('Default');
-  const selected = !passive && !preview && m.ids.includes(n.id);
+  const selected = !passive && !preview && m.selectedIds.has(n.id);
   const blocked = parentLocked || n.isLocked;
   const b = n.binding;
   const input = form && b?.kind === 'input' ? b : null;

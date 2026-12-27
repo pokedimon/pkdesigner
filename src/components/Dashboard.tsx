@@ -1,3 +1,4 @@
+import { version } from '../../package.json';
 import { useState, useRef } from 'react';
 import {
   Plus,
@@ -149,7 +150,7 @@ export function Dashboard({
     <div className="dashboard">
       <header className="bar">
         <Logo />
-        <b>PKDesigner</b>
+        <b>PKDesigner</b> <small className="editorVersion">v{version}</small>
         <div className="spacer" />
         <Status {...store} t={t} />
         {settings}

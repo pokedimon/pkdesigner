@@ -5,7 +5,7 @@ import { zipSync } from 'fflate';
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const name = `pkdesigner-v${version}`;
 const output = `release/${name}.zip`;
-const files = {};
+const files = { [name + '/VERSION']: Buffer.from(version + '\n') };
 
 // Use an allowlist so local databases, credentials and development files stay out of releases.
 for (const path of [

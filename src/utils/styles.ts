@@ -19,7 +19,10 @@ export function resolve(n: ElementNode, widths: number[], width: number, state: 
   return result;
 }
 export function patch(n: ElementNode, width: number, state: State, values: ElementStyles): ElementNode {
-  const styles = { ...localStyles(n, width, state), ...values };
+  const local = localStyles(n, width, state);
+  if (Object.entries(values).every(([k, v]) => local[k as keyof ElementStyles] === (v || undefined)))
+    return n;
+  const styles = { ...local, ...values };
   for (const k of Object.keys(styles) as (keyof ElementStyles)[]) if (!styles[k]) delete styles[k];
   if (width === 1440 && state === 'Default') return { ...n, styles };
   const key = width === 1440 ? 0 : width;

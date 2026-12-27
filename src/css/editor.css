@@ -248,6 +248,16 @@ kbd {
   min-height: 24px;
   padding: 2px 6px;
 }
+.editorVersion {
+  font-size: 11px;
+  white-space: nowrap;
+  padding: 0 7px;
+}
+@media (max-width: 720px) {
+  .editorVersion {
+    display: none;
+  }
+}
 .foot .row:last-of-type .btn {
   color: var(--blue);
 }

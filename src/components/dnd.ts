@@ -55,7 +55,7 @@ export function draggable(m: Editor, n: ElementNode) {
   return {
     ...dropZone(m, n),
     draggable: !n.isLocked,
-    onDragStart: (e: DragEvent) => start(e, 'move:' + (m.ids.includes(n.id) ? m.ids : [n.id]).join(',')),
+    onDragStart: (e: DragEvent) => start(e, 'move:' + (m.selectedIds.has(n.id) ? m.ids : [n.id]).join(',')),
     onDragEnd: clearDrop,
   };
 }

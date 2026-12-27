@@ -94,6 +94,9 @@ def list_rows(storage, fields):
 
 def create_app(config=None, *, site_folder=None):
     root = Path(__file__).resolve().parent.parent
+    package = root / "package.json"
+    version = (json.loads(package.read_text(encoding="utf-8"))["version"] if package.is_file()
+               else (root / "VERSION").read_text(encoding="utf-8").strip())
     public = site_folder is not None
     app = Flask(__name__, static_folder=None if public else str(root / "dist"), static_url_path="")
     if public:
@@ -127,6 +130,8 @@ def create_app(config=None, *, site_folder=None):
     @app.after_request
     def finish(response):
         response.headers["X-Content-Type-Options"] = "nosniff"
+        if not public and request.path in ("/", "/index.html"):
+            response.headers["Cache-Control"] = "no-store"
         if request.path.startswith("/api/"):
             if response.status_code < 400:
                 db().commit()
@@ -145,7 +150,7 @@ def create_app(config=None, *, site_folder=None):
 
     @app.get("/api/health")
     def health():
-        return {"ok": True, "service": "pkdesigner"}
+        return {"ok": True, "service": "pkdesigner", "version": version}
 
     @app.post("/api/sites")
     def create_site():

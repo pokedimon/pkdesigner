@@ -71,3 +71,24 @@ test('data bindings survive JSON export without allowing credentials or arbitrar
   heading.binding = { kind: 'list', table: '../other', limit: 5 };
   assert.equal(projectSchema.safeParse(project).success, false);
 });
+
+test('large multi-selection shares unmodified branches and respects ancestor locks', async () => {
+  const { updateNodes, removeNodes, roots } = await import('../src/utils/treeUtils.ts');
+  const template = starter().pages[0].nodes[0];
+  const nodes = Array.from({ length: 1000 }, () => cloneNodeWithFreshIds(template, false));
+  nodes[0].isLocked = true;
+  const ids = nodes.slice(0, 900).map((n) => n.children[0].id);
+  const selected = new Set(ids);
+  const next = updateNodes(nodes, selected, (n) => ({ ...n, textContent: 'Edited' }));
+  assert.equal(roots(next, ids).length, 900);
+  assert.equal(next[0], nodes[0]);
+  assert.equal(next[899].children[0].textContent, 'Edited');
+  assert.equal(next[900], nodes[900]);
+  assert.equal(next[1].children[1], nodes[1].children[1]);
+  assert.equal(
+    updateNodes(nodes, new Set(['absent']), (n) => ({ ...n })),
+    nodes,
+  );
+  assert.equal(removeNodes(nodes, selected)[900], nodes[900]);
+  assert.equal(removeNodes(nodes, new Set()), nodes);
+});
