@@ -76,3 +76,23 @@ test('only live pages receive the public site ID', () => {
   const invalid = generate(p, { ...html, siteId: siteId + '.secret' }, sources);
   assert.doesNotMatch(invalid.files['index.html'], /secret/);
 });
+
+import { checkSite } from '../src/export/checks.ts';
+
+test('export checks locate stale links and incomplete bindings without repeating shared regions', () => {
+  const p = starter(),
+    home = p.pages[0];
+  const check = (layer) => checkSite(p, home, layer, (en) => en);
+  assert.deepEqual(check(), []);
+  p.header[0].children[0].attributes.page = 'missing';
+  const form = p.pages[1].nodes[0];
+  form.binding = { kind: 'form', table: 'contact' };
+  const issues = check();
+  assert.equal(issues.filter((i) => i.node.tag === 'a').length, 1);
+  assert.deepEqual(
+    check(form).map((i) => i.message),
+    ['No linked fields', 'Add a submit button'],
+  );
+  form.isHidden = true;
+  assert.equal(check().length, 1);
+});

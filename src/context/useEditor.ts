@@ -47,6 +47,15 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const [panel, setPanel] = useState<Panel>('layers');
   const [right, toggleRight] = useState(() => innerWidth > 720);
   const [left, toggleLeft] = useState(() => innerWidth > 720);
+  useEffect(() => {
+    const mobile = window.matchMedia('(max-width: 720px)');
+    function adjust() {
+      toggleLeft(!mobile.matches);
+      toggleRight(!mobile.matches);
+    }
+    mobile.addEventListener('change', adjust);
+    return () => mobile.removeEventListener('change', adjust);
+  }, []);
   function setRight(open: boolean) {
     if (open && innerWidth <= 720) toggleLeft(false);
     toggleRight(open);

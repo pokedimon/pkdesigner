@@ -9,6 +9,7 @@ import sqlite3
 from flask import Flask, abort, request
 from werkzeug.exceptions import BadRequest, HTTPException, NotFound
 from .database import SCHEMA, close_db, create_storage, db, decode, migrate
+from .published import mount_export
 from .schema import identifier, validate_fields, validate_row
 
 
@@ -91,11 +92,19 @@ def list_rows(storage, fields):
     return dict(items=[decode(row, fields) for row in rows], total=total)
 
 
-def create_app(config=None):
+def create_app(config=None, *, site_folder=None):
     root = Path(__file__).resolve().parent.parent
-    app = Flask(__name__, static_folder=str(root / "dist"), static_url_path="")
+    public = site_folder is not None
+    app = Flask(__name__, static_folder=None if public else str(root / "dist"), static_url_path="")
+    if public:
+        mount_export(app, site_folder)
+    else:
+        @app.get("/")
+        def index():
+            return app.send_static_file("index.html")
+
     app.config.update(DATABASE=os.environ.get("PK_DATABASE", root / "instance" / "sites.db"),
-                      MAX_CONTENT_LENGTH=512 * 1024)
+                      MAX_CONTENT_LENGTH=512 * 1024, TRUSTED_HOSTS=["127.0.0.1", "localhost", "[::1]"])
     if config:
         app.config.update(config)
     Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
@@ -105,6 +114,8 @@ def create_app(config=None):
 
     @app.before_request
     def transaction():
+        if public and request.endpoint not in ("published", "records", "health"):
+            abort(404)
         if request.path.startswith("/api/"):
             if request.method not in ("GET", "HEAD", "OPTIONS"):
                 if not request.is_json:
@@ -115,6 +126,7 @@ def create_app(config=None):
 
     @app.after_request
     def finish(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
         if request.path.startswith("/api/"):
             if response.status_code < 400:
                 db().commit()
@@ -130,10 +142,6 @@ def create_app(config=None):
     @app.errorhandler(sqlite3.IntegrityError)
     def conflict(_error):
         return {"error": "Duplicate table name or unique column value"}, 409
-
-    @app.get("/")
-    def index():
-        return app.send_static_file("index.html")
 
     @app.get("/api/health")
     def health():
@@ -198,7 +206,7 @@ def create_app(config=None):
     @app.route("/api/sites/<site>/data/<table>/<int:item>", methods=["GET", "PUT", "PATCH", "DELETE"])
     def records(site, table, item=None):
         entry = site_info(site)
-        admin = is_owner(entry)
+        admin = not public and is_owner(entry)
         if not admin and not entry["enabled"]:
             abort(403, "Site API is paused")
         row = table_info(site, table)

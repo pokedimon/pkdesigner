@@ -1148,3 +1148,32 @@ dialog::backdrop {
   border-radius: 8px;
   box-shadow: var(--shadow);
 }
+@media (min-width: 941px) and (max-width: 1380px) {
+  .devices {
+    position: static;
+    transform: none;
+  }
+}
+@media (max-width: 380px) {
+  .top .projectTitle {
+    flex-shrink: 1;
+    padding-inline: 3px;
+  }
+  .top .projectTitle b {
+    max-width: 76px;
+  }
+  .top .devices .btn {
+    padding-inline: 5px;
+  }
+}
+.panel input[type='file'] {
+  display: block;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.panel input[type='file']::file-selector-button {
+  margin-right: 7px;
+  color: var(--blue);
+  cursor: pointer;
+  font-weight: 550;
+}

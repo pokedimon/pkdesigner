@@ -59,6 +59,8 @@ export function useWorkspace(initial: Workspace) {
   function edit(update: (p: Project) => Project, key?: string) {
     const time = Date.now();
     set((s) => {
+      // A file read may finish after the user has left this project.
+      if (!s.data.current || s.data.current !== data.current) return s;
       const project = active(s).project;
       const next = update(project);
       if (project === next) return s;

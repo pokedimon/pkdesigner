@@ -83,7 +83,10 @@ export function Canvas() {
   }, [setAvailable]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement).tagName)) {
+      if (
+        e.code === 'Space' &&
+        !(e.target as HTMLElement).closest('input, textarea, select, dialog, button, summary')
+      ) {
         e.preventDefault();
         setPan(e.type === 'keydown');
       }

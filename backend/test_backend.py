@@ -109,3 +109,37 @@ class SiteTest(unittest.TestCase):
         self.assertEqual(result["total"], 4)
         self.send("GET", self.path + "?sort=missing", 400)
         self.send("GET", self.path + "?limit=0", 400)
+
+    def test_isolated_export_server(self):
+        from pathlib import Path
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            with self.assertRaises(ValueError):
+                create_app(self.config, site_folder=root)
+            for name in ("index.html", "site.css", "near/by/index.html", "assets/chunk-ab.js", "private.db"):
+                dest = root / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_text(name)
+            (root / "404.html").write_text("<head></head><body>Missing page</body>")
+            published = create_app(self.config, site_folder=root).test_client()
+            for url, name in [("/", "index.html"), ("/near/by/", "near/by/index.html"),
+                              ("/assets/chunk-ab.js", "assets/chunk-ab.js")]:
+                with published.get(url) as response:
+                    self.assertEqual(response.data.decode(), name)
+            self.assertEqual(published.get("/near/by").status_code, 308)
+            missing = published.get("/near/missing")
+            self.assertEqual(missing.status_code, 404)
+            self.assertIn(b'<base href="/">', missing.data)
+            self.assertEqual(published.get("/private.db").status_code, 404)
+            self.assertEqual(published.post("/api/sites", json={}).status_code, 404)
+            self.assertEqual(published.get(self.site, headers=self.headers).status_code, 404)
+            self.assertEqual(published.get(self.path, headers=self.headers).status_code, 403)
+            self.send("PATCH", self.schema, 200, {"readable": True, "writable": True})
+            self.assertEqual(published.post(self.path, json=ITEM).status_code, 201)
+            self.assertEqual(published.get(self.path).json["items"][0]["title"], ITEM["title"])
+            self.assertEqual(published.delete(self.path + "/1", headers=self.headers, json={}).status_code, 403)
+            self.assertEqual(self.send("GET", self.path, 200)["total"], 1)
+
+    def test_local_hosts_only(self):
+        response = self.client.get("/api/health", headers={"Host": "invalid.example"})
+        self.assertEqual(response.status_code, 400)

@@ -80,16 +80,18 @@ export function generate(p: Project, options: Options, sources: Sources) {
     const file = filename(p, q);
     const root = '../'.repeat(file.split('/').length - 1);
     const component = layer ? 'Component' : 'Page' + (index + 1);
-    let usesData = false;
+    const bindings = new Set<string>();
+    let boundImages = false;
     function render(n: ElementNode, depth: number, scope?: 'form' | 'record'): string {
       if (n.isHidden) return '';
       css.add(n);
       const { tag, attributes: a, binding: b } = n;
       const pad = indent(depth);
       if (!scope && b && 'table' in b) {
-        live = usesData = true;
+        live = true;
         const source = `site="${site}" table="${b.table}"`;
         if (b.kind === 'form' && isContainer(n)) {
+          bindings.add('LiveForm');
           const body = render(n, depth + 1, 'form');
           return react
             ? `${pad}<LiveForm ${source}>${nl}${body}${nl}${pad}</LiveForm>`
@@ -98,6 +100,7 @@ export function generate(p: Project, options: Options, sources: Sources) {
         if (b.kind === 'list' || b.kind === 'record') {
           const query =
             b.kind === 'record' && b.id ? '/' + b.id : '?limit=' + (b.kind === 'list' ? b.limit : 1);
+          bindings.add('LiveData');
           const body = render(n, depth + 1, 'record');
           return react
             ? `${pad}<LiveData ${source} query="${query}">{(row) => (${nl}${body}${nl}${pad})}</LiveData>`
@@ -133,8 +136,10 @@ export function generate(p: Project, options: Options, sources: Sources) {
         }
       }
       if (tag === 'img') {
-        if (field && react) attrs.push(`src={imageSource(${value})}`);
-        else if (a.src) {
+        if (field && react) {
+          boundImages = true;
+          attrs.push(`src={imageSource(${value})}`);
+        } else if (a.src) {
           const path = asset(a.src);
           attr('src', path === a.src ? path : root + path);
         }
@@ -201,7 +206,7 @@ export function generate(p: Project, options: Options, sources: Sources) {
       ...fonts,
       `    <link rel="stylesheet" href="${react ? '/' : root}site.css">`,
       '  </head>',
-      `  <body${!react && usesData ? ' data-site="' + site + '"' : ''}>`,
+      `  <body${!react && bindings.size ? ' data-site="' + site + '"' : ''}>`,
       ...(react
         ? [
             '    <div id="root"></div>',
@@ -214,10 +219,13 @@ export function generate(p: Project, options: Options, sources: Sources) {
     ];
     files[file] = compact ? result.map((s) => s.trim()).join('') : result.join('\n');
     if (react) {
-      files['src/' + component + '.tsx'] =
-        (usesData
-          ? `import { LiveData, LiveForm } from './Bindings';\nimport { imageSource } from './visitor.js';\n\n`
-          : '') + `export default function ${component}() {\n  return (\n    <>\n${body}\n    </>\n  );\n}\n`;
+      const imports = [];
+      if (bindings.size) imports.push(`import { ${[...bindings].join(', ')} } from './Bindings';`);
+      if (boundImages) imports.push("import { imageSource } from './visitor.js';");
+      files['src/' + component + '.tsx'] = [
+        ...imports,
+        `export default function ${component}() {\n  return (\n    <>\n${body}\n    </>\n  );\n}\n`,
+      ].join('\n');
       files['src/' + component + '.main.tsx'] =
         `import { createRoot } from 'react-dom/client';\nimport ${component} from './${component}';\n\ncreateRoot(document.getElementById('root')!).render(<${component} />);\n`;
     }
@@ -256,6 +264,7 @@ export function generate(p: Project, options: Options, sources: Sources) {
           moduleResolution: 'Bundler',
           jsx: 'react-jsx',
           allowJs: true,
+          noUnusedLocals: true,
           skipLibCheck: true,
         },
         include: ['src'],

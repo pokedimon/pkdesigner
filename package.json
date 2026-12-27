@@ -1,11 +1,12 @@
 {
   "name": "pkdesigner",
   "private": true,
-  "version": "0.9.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "tsc -b && vite build",
+    "package": "npm run build && node scripts/package.mjs",
     "lint": "eslint .",
     "preview": "vite preview",
     "gen-tw": "npx @tailwindcss/cli -i ./src/css/input.css -o ./src/css/output.css --watch --minify",

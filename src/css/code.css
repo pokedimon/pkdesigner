@@ -105,3 +105,42 @@ dialog:has(.codeView) {
     margin: 0;
   }
 }
+.exportChecks {
+  border-radius: 7px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.exportChecks summary {
+  font-size: 12px;
+  border-left: 3px solid #e7a847;
+  padding: 8px 12px;
+  min-height: 34px;
+}
+.exportChecks summary::after {
+  content: '+';
+}
+.exportChecks[open] summary::after {
+  content: '−';
+}
+.exportChecks > div {
+  max-height: 115px;
+  overflow: auto;
+}
+.exportChecks .btn {
+  padding: 6px 15px;
+  justify-content: space-between;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 100%;
+}
+.exportChecks .btn b {
+  color: var(--blue);
+}
+.exportChecks .btn:hover:enabled {
+  background: var(--tint);
+}
+dialog:has(.exportChecks[open]) .codeView {
+  height: clamp(200px, 33dvh, 500px);
+}

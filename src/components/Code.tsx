@@ -3,12 +3,14 @@ import { FileCode2, FileArchive, Copy, Check, Folder, Braces, Files, Layers } fr
 import { useEditor } from '../context/useEditor';
 import { connection } from '../utils/backend';
 import { archive, buildSite } from '../export/archive';
+import { checkSite } from '../export/checks';
 import { filename, type Options } from '../export/generate';
 import { Button, Modal } from './common/UI';
 import '../css/code.css';
 
 export default function Code() {
-  const { project, selected, t, page, show } = useEditor();
+  const editor = useEditor();
+  const { project, selected, t, page, show } = editor;
   const [format, choose] = useState<Options['format']>('html');
   const [selection, select] = useState(false);
   const [compact, minify] = useState(false);
@@ -23,6 +25,7 @@ export default function Code() {
     () => buildSite(project, { format, lang, layer, compact, siteId }),
     [project, format, lang, layer, compact, siteId],
   );
+  const issues = checkSite(project, page, layer, t);
   const main =
     format === 'react'
       ? layer
@@ -107,6 +110,33 @@ export default function Code() {
           </select>
         </label>
       </div>
+      {issues.length > 0 && (
+        <details className="exportChecks">
+          <summary>
+            {t('Check before export', 'Проверьте перед экспортом')} · {issues.length}
+          </summary>
+          <div>
+            {issues.map(({ page: target, node, message, data }, i) => (
+              <Button
+                key={i}
+                onClick={() => {
+                  show(null);
+                  editor.visit(target.id);
+                  editor.select(node.id);
+                  editor.setRight(true);
+                  if (data) editor.setTab('data');
+                  editor.centerOn((v) => Math.abs(v) + 1);
+                }}
+              >
+                <b>
+                  {target.name} / {node.name}
+                </b>
+                {message}
+              </Button>
+            ))}
+          </div>
+        </details>
+      )}
       <div className="codeView">
         <nav>
           <div className="row">
@@ -140,7 +170,7 @@ export default function Code() {
             </Button>
           </div>
           <pre key={current} tabIndex={0}>
-            <code>{code}</code>
+            <Source code={code} />
           </pre>
           <small>
             {code.split('\n').length} {t('lines', 'строк')} · {(size / 1024).toFixed(1)} KB
@@ -181,8 +211,8 @@ export default function Code() {
         <small className={siteId ? '' : 'danger'}>
           {siteId
             ? t(
-                'Live data requires Flask at /api/ on the same origin. The management key is excluded.',
-                'Данные требуют Flask на том же домене по адресу /api/. Ключ управления исключён.',
+                'For live data, run python -m backend --site PATH from PKDesigner with the HTML folder or React dist.',
+                'Для работы с данными выполните в PKDesigner python -m backend --site ПУТЬ к папке HTML или dist React.',
               )
             : t('Connect the backend to make data bindings work.', 'Для работы привязок подключите бэкенд.')}
         </small>
@@ -194,4 +224,23 @@ export default function Code() {
       )}
     </Modal>
   );
+}
+
+function Source({ code }: { code: string }) {
+  // Keep the output as text nodes even if project content looks like markup.
+  const parts = useMemo(() => {
+    if (code.length > 150000) return code;
+    const tokens =
+      /("[^"\n]*"|'[^'\n]*'|<\/?[\w-]+|\b(?:const|let|async|function|return|export|default|import|from|if|else|for|await|type|interface)\b|[\w-]+(?=: )|#[\da-fA-F]{3,8}\b)/g;
+    return code.split(tokens).map((token, i) => {
+      if (i % 2 === 0) return token;
+      const color = /^["']/.test(token) ? '#a4e1b4' : token.startsWith('<') ? '#ffb5a0' : '#c7aeff';
+      return (
+        <span key={i} style={{ color }}>
+          {token}
+        </span>
+      );
+    });
+  }, [code]);
+  return <code>{parts}</code>;
 }

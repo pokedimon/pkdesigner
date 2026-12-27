@@ -155,3 +155,74 @@ test('download, build and run both site formats against the public Flask API', a
   expect(dataHeaders.length).toBeGreaterThanOrEqual(6);
   expect(dataHeaders.every((h) => h === 'public')).toBeTruthy();
 });
+
+test('create, reopen, fix a broken link, export two responsive pages with an uploaded photo', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.getByTitle('All projects').click();
+  await page.getByText('New project').click();
+  await page.locator('dialog input').fill('Atlas');
+  await page.keyboard.press('Enter');
+  const insert = page.getByTitle('Insert elements');
+  const library = page.locator('.library');
+  const code = page.getByTitle('Code & export');
+  await insert.click();
+  await library.getByText('Heading 1', { exact: true }).click();
+  await page.getByLabel('Text content').fill('Discover');
+  await page.getByTitle('Mobile', { exact: true }).click();
+  await page.getByLabel('Font size', { exact: true }).fill('29px');
+  await library.getByText('Text Link', { exact: true }).click();
+  await page.getByText('Pages', { exact: true }).click();
+  await page.getByTitle('Add page').click();
+  await page.locator('dialog input').fill('Gallery');
+  await page.keyboard.press('Enter');
+  await insert.click();
+  await library.getByText('Image', { exact: true }).click();
+  await page.getByLabel('Upload image').setInputFiles('public/images/coast.jpg');
+  await expect(page.locator('.paper img')).toHaveAttribute('src', /^data:image\/jpeg/);
+  await expect(page.locator('.save')).toHaveText('Saved');
+  await page.reload();
+  await expect(page.locator('.paper img')).toHaveAttribute('src', /^data:image\/jpeg/);
+  await code.click();
+  await page.getByText('Check before export', { exact: false }).click();
+  await page.getByText('Choose a page or URL').click();
+  await expect(page.locator('.paper h1')).toHaveText('Discover');
+  await page.getByLabel('Link to').selectOption({ label: 'Gallery' });
+  await page.getByTitle('All projects').click();
+  await page.getByText('Atlas', { exact: true }).click();
+  await code.click();
+  await expect(page.locator('.exportChecks')).toHaveCount(0);
+  const zip = await download(page);
+  expect(strFromU8(zip['index.html'])).toContain('href="gallery/index.html"');
+  expect(strFromU8(zip['site.css'])).toContain('font-size: 29px');
+  expect(strFromU8(zip['gallery/index.html'])).toContain('../media/upload-0.jpeg');
+  expect(
+    Buffer.from(zip['media/upload-0.jpeg']).equals(readFileSync('public/images/coast.jpg')),
+  ).toBeTruthy();
+});
+
+test('responsive editor panels and Russian toolbar do not overlap', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTitle('Language').click();
+  for (const width of [1302, 1190, 960, 390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const top = page.locator('.top');
+    expect(
+      await top.evaluate((el) => {
+        const [left, devices, right] = [...el.children].map((c) => c.getBoundingClientRect());
+        return (
+          left.right <= right.left &&
+          el.scrollWidth <= el.clientWidth &&
+          (left.bottom <= devices.top || (left.right <= devices.left && devices.right <= right.left))
+        );
+      }),
+    ).toBeTruthy();
+  }
+  await expect(page.locator('.panel')).toHaveCount(0);
+  await page.getByTitle('Код и экспорт').click();
+  await expect(page.getByText('Скачать ZIP')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 1250, height: 800 });
+  await expect(page.locator('.panel')).toHaveCount(2);
+});

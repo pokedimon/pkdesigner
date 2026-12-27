@@ -13,7 +13,7 @@ import {
   type ElementStyles,
 } from '../../types/editor';
 import { Button, Section } from '../common/UI';
-import { locked } from '../../utils/treeUtils';
+import { locked, updateNodeInTree } from '../../utils/treeUtils';
 import { resolve } from '../../utils/styles';
 import { StyleFields } from './StyleFields';
 
@@ -175,6 +175,46 @@ function Properties() {
           <label>
             {t('Layer name', 'Имя слоя')}
             <input value={n.name} onChange={(e) => m.update(n.id, { name: e.target.value }, 'name')} />
+          </label>
+        )}
+        {n.tag === 'img' && (
+          <label>
+            {t('Upload image', 'Загрузить изображение')}
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={async (event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (!file) return;
+                try {
+                  if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type))
+                    throw Error();
+                  const src = await new Promise<string>((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onerror = reject;
+                    reader.onload = () => resolve(String(reader.result));
+                    reader.readAsDataURL(file);
+                  });
+                  const img = new Image();
+                  img.src = src;
+                  await img.decode();
+                  m.change((tree) =>
+                    updateNodeInTree(tree, n.id, (current) => ({
+                      ...current,
+                      attributes: { ...current.attributes, src },
+                    })),
+                  );
+                } catch {
+                  m.notify(
+                    t(
+                      'Choose a valid PNG, JPEG, WebP or GIF.',
+                      'Выберите изображение PNG, JPEG, WebP или GIF.',
+                    ),
+                  );
+                }
+              }}
+            />
           </label>
         )}
         {n.tag === 'img' &&
