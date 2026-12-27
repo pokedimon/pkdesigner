@@ -28,9 +28,7 @@ export function remember(projectId: string, auth: Connection | null) {
 export function sitePath(id: string) {
   return '/api/sites/' + encodeURIComponent(id);
 }
-export function dataPath(id: string, name: string) {
-  return sitePath(id) + '/data/' + encodeURIComponent(name);
-}
+export { parseValue, dataPath } from '../export/visitor.js';
 export async function request<T>(
   path: string,
   method = 'GET',
@@ -57,18 +55,4 @@ export async function request<T>(
 }
 export function admin<T>(auth: Connection, path = '', method = 'GET', body?: unknown, signal?: AbortSignal) {
   return request<T>(sitePath(auth.id) + path, method, body, auth.key, signal);
-}
-export function parseValue(type: Field['type'], text: string): Value {
-  if (text === '') return null;
-  if (type === 'boolean') {
-    if (!['true', 'false'].includes(text)) throw Error('Expected true or false');
-    return text === 'true';
-  }
-  if (type === 'integer' || type === 'number') {
-    const n = Number(text);
-    if (!text.trim() || !Number.isFinite(n) || (type === 'integer' && !Number.isSafeInteger(n)))
-      throw Error('Invalid ' + type);
-    return n;
-  }
-  return text;
 }

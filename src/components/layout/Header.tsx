@@ -1,5 +1,6 @@
 import {
   Database,
+  CodeXml,
   ChevronDown,
   Monitor,
   Tablet,
@@ -113,6 +114,9 @@ export function Header({ settings, openBackend }: { settings: React.ReactNode; o
         )}
         {!preview && (
           <>
+            <Button title={t('Code & export', 'Код и экспорт')} onClick={() => m.show('code')}>
+              <CodeXml />
+            </Button>
             <Button title={t('Version history', 'История версий')} onClick={() => m.show('versions')}>
               <History />
             </Button>

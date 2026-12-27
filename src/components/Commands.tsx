@@ -1,8 +1,10 @@
-import { useLayoutEffect, useState } from 'react';
-import { Download, Folder, Plus, RotateCcw, Keyboard, History } from 'lucide-react';
+import { lazy, Suspense, useLayoutEffect, useState } from 'react';
+import { CodeXml, Download, Folder, Plus, RotateCcw, Keyboard, History } from 'lucide-react';
 import { useEditor } from '../context/useEditor';
 import { Button, Modal, TextDialog } from './common/UI';
 import { download, devices } from '../utils/projects';
+
+const Code = lazy(() => import('./Code'));
 
 const commands = [
   ['copy', 'Copy', 'Копировать', 'Ctrl+C'],
@@ -137,6 +139,17 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
           <Devices />
         </Modal>
       )}
+      {dialog === 'code' && (
+        <Suspense
+          fallback={
+            <div role="status" className="toast">
+              {t('Loading…', 'Загрузка…')}
+            </div>
+          }
+        >
+          <Code />
+        </Suspense>
+      )}
       {dialog === 'settings' && (
         <Modal title={t('Project settings', 'Настройки проекта')} close={close}>
           <label>
@@ -157,6 +170,10 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
           <Button onClick={() => show('versions')}>
             <History />
             {t('Version history', 'История версий')}
+          </Button>
+          <Button onClick={() => show('code')}>
+            <CodeXml />
+            {t('Code & export', 'Код и экспорт')}
           </Button>
           <Button onClick={() => download(p)}>
             <Download />
@@ -224,6 +241,7 @@ function Actions({ palette = false }) {
     ['undo', 'Undo', 'Отмена', 'Ctrl+Z', m.store.undo],
     ['redo', 'Redo', 'Повтор', 'Ctrl+Y', m.store.redo],
     ['devices', 'Canvas settings', 'Холст', '', () => m.show('devices')],
+    ['code', 'Code & export', 'Код и экспорт', '', () => m.show('code')],
     ['versions', 'Versions', 'Версии', '', () => m.show('versions')],
     [
       'insert',

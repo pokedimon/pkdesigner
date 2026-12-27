@@ -1,0 +1,107 @@
+dialog:has(.codeView) {
+  width: min(990px, 95vw);
+  max-height: 94dvh;
+}
+.codeTools,
+.codeBottom {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.codeTools select {
+  max-width: min(260px, 70vw);
+}
+.codeView {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: minmax(170px, 24%) minmax(0, 1fr);
+  height: clamp(240px, 55dvh, 670px);
+}
+.codeView nav {
+  padding: 9px;
+  overflow: auto;
+  background: var(--soft);
+}
+.codeView nav > .row {
+  padding: 6px 9px 10px;
+  font-weight: 600;
+}
+.codeView nav .btn {
+  width: 100%;
+  justify-content: start;
+  margin-bottom: 3px;
+  font-weight: 450;
+}
+.codeView nav .btn:hover:enabled {
+  background: var(--bg);
+}
+.codeView nav .btn span,
+.codeView strong {
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.codeView small {
+  display: block;
+  padding: 7px 10px;
+  font-size: 11px;
+}
+.codeView section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #131925;
+  color: #e6ebff;
+}
+.codeView section .line {
+  background: #1c2535;
+  padding: 7px 13px;
+  border-bottom: 1px solid #ffffff14;
+}
+.codeView section .btn {
+  color: #b9c9ff;
+}
+.codeView section .btn:hover:enabled {
+  background: #ffffff12;
+}
+.codeView section small {
+  color: #a4b2cb;
+  align-self: end;
+}
+.codeView pre {
+  flex: 1;
+  overflow: auto;
+  padding: 15px 19px;
+  color: #c3e2f5;
+  font:
+    12.5px/1.7 ui-monospace,
+    monospace;
+  tab-size: 2;
+  scrollbar-color: #38455e transparent;
+}
+.dialogBody .codeBottom input[type='checkbox'] {
+  width: 15px;
+  min-height: 15px;
+  accent-color: var(--blue);
+}
+@media (max-width: 700px) {
+  .codeView {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 45dvh;
+  }
+  .codeView nav {
+    display: flex;
+    gap: 4px;
+    padding: 5px;
+  }
+  .codeView nav > .row,
+  .codeView nav small {
+    display: none;
+  }
+  .codeView nav .btn {
+    width: auto;
+    margin: 0;
+  }
+}

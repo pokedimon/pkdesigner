@@ -19,6 +19,7 @@ export type Translate = (en: string, ru: string) => string;
 export type Panel = 'layers' | 'insert' | 'pages';
 type Dialog =
   | 'commands'
+  | 'code'
   | 'devices'
   | 'versions'
   | 'settings'

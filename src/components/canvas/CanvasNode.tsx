@@ -1,6 +1,6 @@
-import { LiveData, LiveForm } from '../backend/LiveData';
-import { url } from '../../types/editor';
-import type { Row } from '../../utils/backend';
+import { LiveData, LiveForm } from '../../export/Bindings';
+import { imageSource } from '../../export/visitor.js';
+import { connection, type Row } from '../../utils/backend';
 import { createElement, useState, type CSSProperties, type MouseEvent } from 'react';
 import { useEditor } from '../../context/useEditor';
 import { type ElementNode, type State, isText, isContainer } from '../../types/editor';
@@ -52,19 +52,23 @@ type NodeProps = {
   form?: boolean;
 };
 export function CanvasNode(props: NodeProps) {
-  const { preview } = useEditor();
+  const { preview, project } = useEditor();
   const n = props.node,
     b = n.binding;
   if (n.isHidden) return null;
   if (preview && b && !props.form && !props.record) {
+    const site = connection(project.id)?.id;
     if (b.kind === 'list' || b.kind === 'record') {
+      const query = b.kind === 'record' && b.id ? '/' + b.id : '?limit=' + (b.kind === 'list' ? b.limit : 1);
       return (
-        <LiveData binding={b}>{(row) => <RenderedNode key={row.id} {...props} record={row} />}</LiveData>
+        <LiveData site={site} table={b.table} query={query}>
+          {(row) => <RenderedNode key={row.id} {...props} record={row} />}
+        </LiveData>
       );
     }
     if (b.kind === 'form' && isContainer(n))
       return (
-        <LiveForm table={b.table}>
+        <LiveForm site={site} table={b.table}>
           <RenderedNode {...props} form />
         </LiveForm>
       );
@@ -115,12 +119,7 @@ function RenderedNode({ node: n, width, passive = false, parentLocked = false, r
     'data-selected': selected || undefined,
     'data-hover': (!passive && !preview && m.hover === n.id) || undefined,
     style: css,
-    src:
-      n.tag === 'img' && value !== undefined
-        ? url.safeParse(value).success && value
-          ? value
-          : undefined
-        : a.src || undefined,
+    src: n.tag === 'img' && value !== undefined ? imageSource(value) : a.src || undefined,
     'data-column': input?.field,
     'data-kind': input?.type,
     'aria-label': input?.field,
