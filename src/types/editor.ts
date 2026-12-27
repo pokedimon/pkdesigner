@@ -143,6 +143,8 @@ const page = z.strictObject({
   nodes: z.array(node),
 });
 export type Page = z.infer<typeof page>;
+const asset = z.strictObject({ id, name: z.string(), src: url });
+export type Asset = z.infer<typeof asset>;
 export const projectSchema = z
   .strictObject({
     version: z.literal(1),
@@ -153,6 +155,7 @@ export const projectSchema = z
     header: z.array(node),
     footer: z.array(node),
     widths: z.array(z.int().min(240).max(3840)).min(1),
+    assets: z.array(asset).optional(),
     googleFonts: z.array(z.string().regex(/^[\w -]+$/)).optional(),
     fonts: z.array(
       z.object({
@@ -166,6 +169,7 @@ export const projectSchema = z
     const ids = (nodes: ElementNode[]): string[] => nodes.flatMap((n) => [n.id, ...ids(n.children ?? [])]);
     return (
       p.pages.some((q) => q.id === p.home && q.path != '/404') &&
+      unique((p.assets ?? []).map((a) => a.id)) &&
       unique(p.pages.map((q) => q.path)) &&
       unique(p.pages.map((q) => q.id)) &&
       p.widths.includes(1440) &&

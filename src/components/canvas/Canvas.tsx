@@ -3,8 +3,8 @@ import { Monitor, Smartphone, Tablet } from 'lucide-react';
 import { CanvasNode } from './CanvasNode';
 import { Selection } from './FloatingContextMenu';
 import { useEditor } from '../../context/useEditor';
-import { devices, pageNodes } from '../../utils/projects';
-import { Tools } from '../layout/Header';
+import { deviceLabel, pageNodes } from '../../utils/projects';
+import { Devices, Tools } from '../layout/Header';
 import { dropZone } from '../dnd';
 import { Button } from '../common/UI';
 
@@ -26,7 +26,7 @@ function Artboard({ width, scale, passive = false }: { width: number; scale: num
         <div className="boardTitle line">
           <button className="row" onClick={() => (passive ? m.setDevice(width) : m.show('devices'))}>
             <Icon size={15} />
-            {devices[width] ?? m.t('Custom', 'Свой экран')} <span>{width} px</span>
+            {deviceLabel(width, m.t)} <span>{width} px</span>
           </button>
           {!passive && <span>{Math.round(scale * 100)}%</span>}
         </div>
@@ -185,16 +185,19 @@ export function Canvas() {
     };
   }
   return (
-    <main className={'stage ' + (m.preview ? 'preview' : '')} style={{ backgroundColor: m.background }}>
-      <div className={'viewport ' + (pan ? 'pan' : '')} ref={viewport} onPointerDownCapture={start}>
-        <div className="boards">
-          {screens.map((w, i) => (
-            <Artboard key={w} width={w} scale={scale} passive={i > 0} />
-          ))}
+    <div className="canvasArea">
+      <Devices />
+      <main className={'stage ' + (m.preview ? 'preview' : '')} style={{ backgroundColor: m.background }}>
+        <div className={'viewport ' + (pan ? 'pan' : '')} ref={viewport} onPointerDownCapture={start}>
+          <div className="boards">
+            {screens.map((w, i) => (
+              <Artboard key={w} width={w} scale={scale} passive={i > 0} />
+            ))}
+          </div>
         </div>
-      </div>
-      <div className="marquee" ref={box} />
-      {!m.preview && <Tools />}
-    </main>
+        <div className="marquee" ref={box} />
+        {!m.preview && <Tools />}
+      </main>
+    </div>
   );
 }

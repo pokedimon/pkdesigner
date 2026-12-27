@@ -17,6 +17,7 @@ import {
 import { useEditor } from '../../context/useEditor';
 import {
   admin,
+  fieldLabels,
   dataPath,
   type Connection,
   type Table,
@@ -231,15 +232,15 @@ export function TableView(props: Props) {
             <tbody>
               <tr>
                 <td>id</td>
-                <td>integer</td>
+                <td>{t('integer', fieldLabels.integer)}</td>
                 <td>✓</td>
                 <td>✓</td>
-                <td>Auto</td>
+                <td>{t('Auto', 'Авто')}</td>
               </tr>
               {table.fields.map((f) => (
                 <tr key={f.name}>
                   <td>{f.name}</td>
-                  <td>{f.type}</td>
+                  <td>{t(f.type, fieldLabels[f.type])}</td>
                   <td>{f.required ? '✓' : '—'}</td>
                   <td>{f.unique ? '✓' : '—'}</td>
                   <td>{String(f.default ?? '—')}</td>
@@ -385,7 +386,7 @@ function Api({ auth, site, table, refresh }: Props) {
         </select>
         {method === 'GET' && (
           <input
-            aria-label="Record ID"
+            aria-label={t('Record ID', 'ID записи')}
             type="number"
             min="1"
             placeholder="id"

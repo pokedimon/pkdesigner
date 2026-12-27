@@ -232,7 +232,7 @@ export function Backend({ close }: { close: () => void }) {
             )}
           </small>
           <label>
-            Site ID
+            {t('Site ID', 'ID сайта')}
             <input readOnly value={auth.id} onFocus={(e) => e.target.select()} />
           </label>
           <label>
@@ -298,7 +298,7 @@ export function Backend({ close }: { close: () => void }) {
             }}
           >
             <label>
-              Site ID
+              {t('Site ID', 'ID сайта')}
               <input required name="id" pattern="[a-f0-9]{32}" />
             </label>
             <label>

@@ -9,11 +9,23 @@ export const devices: Record<number, string> = {
   390: 'Mobile',
   320: 'Small mobile',
 };
+const russianDevices: Record<number, string> = {
+  1920: 'Большой экран',
+  1440: 'Компьютер',
+  1280: 'Ноутбук',
+  1024: 'Альбомный',
+  768: 'Планшет',
+  390: 'Телефон',
+  320: 'Малый телефон',
+};
+export function deviceLabel(width: number, t: (en: string, ru: string) => string) {
+  return t(devices[width] ?? 'Custom', russianDevices[width] ?? 'Свой экран');
+}
 export function newPage(name: string, path: string, nodes: ElementNode[] = []): Page {
   return { id: generateId(), name, path, nodes, title: '', description: '' };
 }
-export function newProject(name: string): Project {
-  const home = newPage('Home', '/home');
+export function newProject(name: string, homeName = 'Home'): Project {
+  const home = newPage(homeName, '/home');
   return {
     version: 1,
     id: generateId(),

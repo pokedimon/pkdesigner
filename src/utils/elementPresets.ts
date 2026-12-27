@@ -345,3 +345,54 @@ export const ELEMENT_PRESETS: ElementTemplate[] = [
     }),
   },
 ];
+
+export const presetNames = [
+  'Контейнер',
+  'Карточка',
+  'Строка',
+  'Секция',
+  'Заголовок 1',
+  'Заголовок 2',
+  'Абзац',
+  'Ссылка',
+  'Кнопка',
+  'Вторая кнопка',
+  'Поле',
+  'Текстовая область',
+  'Картинка',
+];
+
+export function createPreset(index: number, t: (en: string, ru: string) => string) {
+  const node = ELEMENT_PRESETS[index].createNode();
+  node.name = t(node.name, presetNames[index]);
+  if (node.children?.length && index === 1) {
+    const [heading, body] = node.children;
+    heading.name = t(heading.name, 'Заголовок карточки');
+    body.name = t(body.name, 'Описание');
+    heading.textContent = t(heading.textContent!, 'Заголовок карточки');
+    body.textContent = t(body.textContent!, 'Добавьте описание и действия для этой карточки.');
+  }
+  if (node.textContent)
+    node.textContent = t(
+      node.textContent,
+      [
+        '',
+        '',
+        '',
+        '',
+        'Дизайн без границ',
+        'Заголовок раздела',
+        'Создавайте сайты в визуальном редакторе и подключайте данные.',
+        'Смотреть компоненты',
+        'Начать',
+        'Узнать больше',
+      ][index] ?? node.textContent,
+    );
+  if (node.attributes.placeholder)
+    node.attributes.placeholder = t(
+      node.attributes.placeholder,
+      node.tag === 'input' ? 'Введите адрес почты…' : 'Напишите сообщение…',
+    );
+  if (node.attributes.alt) node.attributes.alt = t(node.attributes.alt, 'Горная тропа');
+  return node;
+}

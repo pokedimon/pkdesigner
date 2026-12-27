@@ -5,6 +5,7 @@ import { useEditor } from '../../context/useEditor';
 import {
   admin,
   fieldTypes,
+  fieldLabels,
   parseValue,
   type Connection,
   type Row,
@@ -76,12 +77,13 @@ function ValueInput({
   value: string;
   required?: boolean;
 }) {
+  const { t } = useEditor();
   if (field.type === 'boolean')
     return (
       <select aria-label={name} name={name} required={required} defaultValue={value}>
         <option value="">—</option>
-        <option>true</option>
-        <option>false</option>
+        <option value="true">{t('true', 'Да')}</option>
+        <option value="false">{t('false', 'Нет')}</option>
       </select>
     );
   const type = field.type === 'integer' ? 'number' : field.type;
@@ -160,7 +162,7 @@ export function SchemaEditor({ auth, table, close, refresh }: { table?: Table } 
           <div key={f.id} className="columnEdit">
             <div className="columnHead">
               <input
-                aria-label={'Column ' + (i + 1)}
+                aria-label={t('Column ', 'Колонка ') + (i + 1)}
                 required
                 pattern="[a-z][a-z0-9_]{0,47}"
                 placeholder="title"
@@ -169,13 +171,15 @@ export function SchemaEditor({ auth, table, close, refresh }: { table?: Table } 
                 onChange={(e) => update(i, { name: e.target.value })}
               />
               <select
-                aria-label={'Type ' + (i + 1)}
+                aria-label={t('Type ', 'Тип ') + (i + 1)}
                 disabled={fixed}
                 value={f.type}
                 onChange={(e) => update(i, { type: e.target.value as Field['type'], default: undefined })}
               >
                 {fieldTypes.map((type) => (
-                  <option key={type}>{type}</option>
+                  <option key={type} value={type}>
+                    {t(type, fieldLabels[type])}
+                  </option>
                 ))}
               </select>
               <ValueInput key={f.type} name={'default-' + i} field={f} value={String(f.default ?? '')} />
@@ -249,7 +253,7 @@ export function RowEditor({ auth, table, row, close, refresh }: Props & { table:
       {table.fields.map((f) => (
         <label key={f.name}>
           {f.name}
-          {f.required ? ' *' : ''} · {f.type}
+          {f.required ? ' *' : ''} · {t(f.type, fieldLabels[f.type])}
           <ValueInput
             field={f}
             name={f.name}

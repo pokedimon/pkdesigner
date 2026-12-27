@@ -176,7 +176,7 @@ function RenderedNode({ node: n, width, passive = false, parentLocked = false, r
     : passive
       ? {}
       : {
-          ...draggable(m, n),
+          ...draggable(m, n, !!blocked),
           draggable: !editing && !blocked,
           onMouseOver: (e: MouseEvent) => {
             e.stopPropagation();

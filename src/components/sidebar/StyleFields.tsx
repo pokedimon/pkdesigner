@@ -1,5 +1,6 @@
+import { LayoutControls } from './LayoutControls';
 import { useState } from 'react';
-import { AlignLeft, AlignRight, AlignCenter, AlignJustify, RotateCcw, Plus, Minus } from 'lucide-react';
+import { AlignLeft, AlignRight, AlignCenter, AlignJustify, RotateCcw, Plus } from 'lucide-react';
 import { useEditor } from '../../context/useEditor';
 import type { Property, ElementStyles } from '../../types/editor';
 import { localStyles, resolve, sides } from '../../utils/styles';
@@ -23,7 +24,36 @@ const options: Partial<Record<Property, string>> = {
   mixBlendMode: 'normal multiply screen overlay darken lighten difference color hue',
   cursor: 'auto default pointer grab text crosshair',
 };
-const russian: Partial<Record<Property, string>> = {
+const russian: Record<Property, string> = {
+  flexDirection: 'Направление',
+  flexWrap: 'Перенос',
+  flexGrow: 'Рост',
+  flexShrink: 'Сжатие',
+  flexBasis: 'Основа',
+  alignItems: 'Поперёк оси',
+  alignSelf: 'Положение слоя',
+  justifyContent: 'Вдоль оси',
+  gridTemplateColumns: 'Столбцы',
+  gridTemplateRows: 'Строки',
+  gridColumn: 'Столбец',
+  gridRow: 'Строка',
+  top: 'Сверху',
+  right: 'Справа',
+  bottom: 'Снизу',
+  left: 'Слева',
+  zIndex: 'Уровень',
+  aspectRatio: 'Пропорции',
+  objectFit: 'Заполнение',
+  whiteSpace: 'Пробелы',
+  WebkitLineClamp: 'Число строк',
+  WebkitBoxOrient: 'Ориентация',
+  backgroundBlendMode: 'Смешение фона',
+  backdropFilter: 'Фильтр фона',
+  mixBlendMode: 'Наложение',
+  cursor: 'Курсор',
+  transform: 'Преобразование',
+  transformOrigin: 'Точка отсчёта',
+  transition: 'Переход',
   display: 'Тип',
   gap: 'Интервал',
   width: 'Ширина',
@@ -64,6 +94,77 @@ const russian: Partial<Record<Property, string>> = {
   filter: 'Фильтр',
   perspective: 'Перспектива',
 };
+const choices: Record<string, string> = {
+  block: 'Блок',
+  inline: 'В строке',
+  'inline-block': 'Строчный блок',
+  flex: 'Flex',
+  'inline-flex': 'Строчный Flex',
+  grid: 'Сетка',
+  none: 'Нет',
+  row: 'Строка',
+  column: 'Столбец',
+  'row-reverse': 'Справа налево',
+  'column-reverse': 'Снизу вверх',
+  nowrap: 'Без переноса',
+  wrap: 'С переносом',
+  'wrap-reverse': 'Перенос в обратном порядке',
+  start: 'В начале',
+  end: 'В конце',
+  center: 'По центру',
+  'flex-start': 'В начале оси',
+  'flex-end': 'В конце оси',
+  'space-between': 'Между элементами',
+  'space-around': 'Вокруг элементов',
+  'space-evenly': 'Равномерно',
+  stretch: 'Растянуть',
+  baseline: 'Базовая линия',
+  auto: 'Авто',
+  static: 'Статично',
+  relative: 'Относительно',
+  absolute: 'Абсолютно',
+  fixed: 'Фиксировано',
+  sticky: 'Закрепить при прокрутке',
+  visible: 'Показывать',
+  hidden: 'Скрыть',
+  scroll: 'Прокрутка',
+  clip: 'Обрезать',
+  cover: 'Заполнить',
+  contain: 'Вписать',
+  fill: 'Растянуть',
+  'scale-down': 'Уменьшить',
+  uppercase: 'Прописные',
+  lowercase: 'Строчные',
+  capitalize: 'Первые заглавные',
+  underline: 'Подчеркнуть',
+  'line-through': 'Зачеркнуть',
+  overline: 'Черта сверху',
+  normal: 'Обычный',
+  pre: 'Как в исходнике',
+  'pre-wrap': 'Сохранить с переносом',
+  'pre-line': 'Сохранить строки',
+  'no-repeat': 'Не повторять',
+  repeat: 'Повторять',
+  'repeat-x': 'По горизонтали',
+  'repeat-y': 'По вертикали',
+  solid: 'Сплошная',
+  dashed: 'Штриховая',
+  dotted: 'Точечная',
+  double: 'Двойная',
+  multiply: 'Умножение',
+  screen: 'Экран',
+  overlay: 'Перекрытие',
+  darken: 'Затемнение',
+  lighten: 'Осветление',
+  difference: 'Разница',
+  color: 'Цвет',
+  hue: 'Оттенок',
+  default: 'По умолчанию',
+  pointer: 'Указатель',
+  grab: 'Захват',
+  text: 'Текст',
+  crosshair: 'Перекрестие',
+};
 function label(k: Property) {
   return k[0].toUpperCase() + k.slice(1).replace(/[A-Z]/g, (l) => ' ' + l.toLowerCase());
 }
@@ -87,7 +188,7 @@ function Field({ k }: { k: Property }) {
   const val = resolve(n, m.project.widths, m.width, m.state)[k] ?? '';
   const change = (v: string) => m.style({ [k]: v });
   const name = label(k),
-    title = m.t(name, russian[k] ?? name);
+    title = m.t(name, russian[k]);
   const isColor = ['color', 'backgroundColor', 'borderColor'].includes(k);
   const list =
     k === 'fontFamily'
@@ -144,7 +245,7 @@ function Field({ k }: { k: Property }) {
             return (
               <Button
                 key={align}
-                title={align}
+                title={m.t(align, ['Слева', 'По центру', 'Справа', 'По ширине'][i])}
                 className={val === align ? 'active' : ''}
                 onClick={() => change(align)}
               >
@@ -153,19 +254,23 @@ function Field({ k }: { k: Property }) {
             );
           })
         ) : options[k] ? (
-          <select aria-label={name} value={val} onChange={(e) => change(e.target.value)}>
+          <select aria-label={title} value={val} onChange={(e) => change(e.target.value)}>
             <option value="">—</option>
             {Array.from(new Set([...(options[k]?.split(' ') ?? []), ...(val ? [val] : [])])).map((option) => (
-              <option key={option}>{option}</option>
+              <option key={option} value={option}>
+                {m.t(option, choices[option] ?? option)}
+              </option>
             ))}
           </select>
         ) : (
           <>
             <input
-              aria-label={name}
+              aria-label={title}
               list={list ? k : undefined}
               value={val}
-              placeholder={hints[k] ?? '—'}
+              placeholder={
+                k === 'backgroundImage' ? m.t(hints[k]!, 'url(…) или градиент') : (hints[k] ?? '—')
+              }
               onChange={(e) => change(e.target.value)}
               onKeyDown={(e) => {
                 if (number && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
@@ -191,7 +296,7 @@ function Field({ k }: { k: Property }) {
             {numeric && (
               <select
                 className="units"
-                aria-label={name + ' unit'}
+                aria-label={title + m.t(' unit', ' · единица измерения')}
                 value={number?.[2] ?? ''}
                 onChange={(e) =>
                   change((units.indexOf(e.target.value) < 6 ? (number?.[1] ?? '0') : '') + e.target.value)
@@ -230,7 +335,10 @@ function Spacing() {
     return values.map((v, i) => (
       <input
         key={i + '-' + v}
-        aria-label={k + ' ' + ['top', 'right', 'bottom', 'left'][i]}
+        aria-label={m.t(
+          k + ' ' + ['top', 'right', 'bottom', 'left'][i],
+          russian[k] + ' ' + ['сверху', 'справа', 'снизу', 'слева'][i],
+        )}
         defaultValue={v}
         onBlur={(e) => {
           const next = [...values],
@@ -247,43 +355,13 @@ function Spacing() {
   }
   return (
     <div className="boxModel">
-      <small>margin</small>
+      <small>{m.t('margin', 'Внешние')}</small>
       {inputs('margin')}
       <div>
-        <small>padding</small>
+        <small>{m.t('padding', 'Внутренние')}</small>
         {inputs('padding')}
         <b />
       </div>
-    </div>
-  );
-}
-function Grid() {
-  const m = useEditor(),
-    css = resolve(m.selected!, m.project.widths, m.width, m.state);
-  const count = Math.max(
-    1,
-    Math.min(
-      12,
-      Number(css.gridTemplateColumns?.match(/^repeat\((\d+)/)?.[1]) ||
-        css.gridTemplateColumns?.trim().split(/\s+/).length ||
-        1,
-    ),
-  );
-  const set = (n: number) =>
-    m.style({ display: 'grid', gridTemplateColumns: 'repeat(' + n + ', 1fr)' }, false);
-  return (
-    <div className="row">
-      <Button disabled={count <= 1} onClick={() => set(count - 1)}>
-        <Minus />
-      </Button>
-      <div className="gridPreview" style={{ gridTemplateColumns: 'repeat(' + count + ',1fr)' }}>
-        {Array.from({ length: count }, (_, i) => (
-          <span key={i} />
-        ))}
-      </div>
-      <Button disabled={count >= 12} onClick={() => set(count + 1)}>
-        <Plus />
-      </Button>
     </div>
   );
 }
@@ -303,19 +381,29 @@ export function StyleFields({ text }: { text: boolean }) {
         </details>
       </Section>
       <Section name={t('Layout', 'Расположение')} open={!text}>
+        {!text && <LayoutControls css={css} />}
         {fields('display', 'gap', 'order', 'overflow')}
-        {fields(
-          'flexDirection',
-          'flexWrap',
-          'alignItems',
-          'justifyContent',
-          'alignSelf',
-          'flexGrow',
-          'flexShrink',
-          'flexBasis',
-        )}
-        <Grid />
-        {fields('gridTemplateColumns', 'gridTemplateRows', 'gridColumn', 'gridRow')}
+        <details open={!!css.display?.includes('flex')}>
+          <summary>{t('Flex properties', 'Свойства Flex')}</summary>
+          <div className="fields">
+            {fields(
+              'flexDirection',
+              'flexWrap',
+              'alignItems',
+              'justifyContent',
+              'alignSelf',
+              'flexGrow',
+              'flexShrink',
+              'flexBasis',
+            )}
+          </div>
+        </details>
+        <details open={css.display === 'grid'}>
+          <summary>{t('Grid properties', 'Свойства сетки')}</summary>
+          <div className="fields">
+            {fields('gridTemplateColumns', 'gridTemplateRows', 'gridColumn', 'gridRow')}
+          </div>
+        </details>
       </Section>
       <Section name={t('Size', 'Размеры')} open>
         {fields(
@@ -434,8 +522,8 @@ function Gradient() {
         </div>
         <div className="row">
           <select onChange={(e) => set(e.target.selectedIndex === 1)}>
-            <option>Linear</option>
-            <option>Radial</option>
+            <option>{t('Linear', 'Линейный')}</option>
+            <option>{t('Radial', 'Радиальный')}</option>
           </select>
           {!radial && <input type="number" value={angle} onChange={(e) => turn(e.target.value)} />}
         </div>

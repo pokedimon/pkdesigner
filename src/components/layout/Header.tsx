@@ -1,5 +1,9 @@
 import {
   Database,
+  PenTool,
+  BetweenVerticalStart,
+  PanelLeftOpen,
+  PanelRightOpen,
   CodeXml,
   ChevronDown,
   Monitor,
@@ -22,7 +26,7 @@ import { useEditor } from '../../context/useEditor';
 import { Logo, Button, Status } from '../common/UI';
 export function Header({ settings, openBackend }: { settings: React.ReactNode; openBackend: () => void }) {
   const m = useEditor();
-  const { store, t, width, preview, zoom, setZoom, setDevice } = m;
+  const { store, t, preview } = m;
   return (
     <header className="bar top">
       <div className="row">
@@ -64,69 +68,49 @@ export function Header({ settings, openBackend }: { settings: React.ReactNode; o
           </>
         )}
       </div>
-      <div className="row devices">
-        <div className="segment">
-          {(
-            [
-              [1440, Monitor, 'Desktop'],
-              [768, Tablet, 'Tablet'],
-              [390, Smartphone, 'Mobile'],
-            ] as const
-          ).map(([w, Icon, name], i) => (
-            <Button
-              key={w}
-              className={
-                (i === 0 ? width > 1024 : i === 1 ? width > 500 && width <= 1024 : width <= 500)
-                  ? 'chosen'
-                  : ''
-              }
-              title={name}
-              onClick={() => {
-                setDevice(w);
-                setZoom(0);
-              }}
-            >
-              <Icon />
-            </Button>
-          ))}
-        </div>
-        <Button title={t('Breakpoints', 'Разрешения')} onClick={() => m.show('devices')}>
-          {width} px <ChevronDown size={13} />
+      <nav className="row devices modes" aria-label={t('Workspace', 'Рабочая область')}>
+        <Button
+          className={!preview && !m.dialog ? 'chosen' : ''}
+          title={t('Design mode', 'Редактор')}
+          onClick={() => {
+            if (preview) m.togglePreview();
+            else m.setTab('design');
+          }}
+        >
+          <PenTool />
+          {t('Design', 'Дизайн')}
         </Button>
-        <i />
-        <Button title="Zoom out" onClick={() => setZoom(Math.max(10, Math.round(m.scale * 100) - 10))}>
-          <Minus size={14} />
+        <Button
+          className={m.dialog === 'code' ? 'chosen' : ''}
+          title={t('Code & export', 'Код и экспорт')}
+          onClick={() => m.show('code')}
+        >
+          <CodeXml />
+          {t('Code', 'Код')}
         </Button>
-        <Button title="Reset zoom to 100%" onClick={() => setZoom(zoom === 100 ? 0 : 100)}>
-          {zoom ? zoom + '%' : t('Fit', 'Вписать')}
+        <Button
+          title={t('Backend', 'Бэкенд')}
+          onClick={() => {
+            if (preview) m.togglePreview();
+            openBackend();
+          }}
+        >
+          <Database />
+          {t('Backend', 'Бэкенд')}
         </Button>
-        <Button title="Zoom in" onClick={() => setZoom(Math.min(300, Math.round(m.scale * 100) + 10))}>
-          <Plus size={14} />
-        </Button>
-      </div>
+      </nav>
       <div className="row">
         <Status {...store} t={t} />
         {!preview && (
-          <Button title={t('Backend', 'Бэкенд')} className="backendBtn" onClick={openBackend}>
-            <Database />
-            <span>{t('Backend', 'Бэкенд')}</span>
+          <Button title={t('Version history', 'История версий')} onClick={() => m.show('versions')}>
+            <History />
           </Button>
         )}
-        {!preview && (
-          <>
-            <Button title={t('Code & export', 'Код и экспорт')} onClick={() => m.show('code')}>
-              <CodeXml />
-            </Button>
-            <Button title={t('Version history', 'История версий')} onClick={() => m.show('versions')}>
-              <History />
-            </Button>
-            <i />
-          </>
-        )}
+        <i />
         <div className="wide row">{settings}</div>
         <Button
           className="primary"
-          title={preview ? 'Exit Preview' : 'Live Preview'}
+          title={preview ? t('Exit Preview', 'Выйти из просмотра') : t('Live Preview', 'Предпросмотр')}
           onClick={m.togglePreview}
         >
           {preview ? <Square /> : <Play fill="currentColor" size={14} />}
@@ -134,6 +118,67 @@ export function Header({ settings, openBackend }: { settings: React.ReactNode; o
         </Button>
       </div>
     </header>
+  );
+}
+export function Devices() {
+  const m = useEditor();
+  const { t, width, zoom, setDevice, setZoom } = m;
+  return (
+    <div className="screenBar row">
+      {!m.preview && !m.left && (
+        <Button title={t('Show layers', 'Показать слои')} onClick={() => m.setLeft(true)}>
+          <PanelLeftOpen />
+        </Button>
+      )}
+      <div className="segment">
+        {(
+          [
+            [1440, Monitor, t('Desktop', 'Компьютер')],
+            [768, Tablet, t('Tablet', 'Планшет')],
+            [390, Smartphone, t('Mobile', 'Телефон')],
+          ] as const
+        ).map(([w, Icon, name], i) => (
+          <Button
+            key={w}
+            className={
+              (i === 0 ? width > 1024 : i === 1 ? width > 500 && width <= 1024 : width <= 500) ? 'chosen' : ''
+            }
+            title={name}
+            onClick={() => {
+              setDevice(w);
+              setZoom(0);
+            }}
+          >
+            <Icon />
+          </Button>
+        ))}
+      </div>
+      <Button title={t('Breakpoints', 'Разрешения')} onClick={() => m.show('devices')}>
+        {width} px <ChevronDown size={13} />
+      </Button>
+      <i />
+      <Button
+        title={t('Zoom out', 'Уменьшить')}
+        onClick={() => setZoom(Math.max(10, Math.round(m.scale * 100) - 10))}
+      >
+        <Minus size={14} />
+      </Button>
+      <Button title={t('Reset zoom to 100%', 'Масштаб 100%')} onClick={() => setZoom(zoom === 100 ? 0 : 100)}>
+        {zoom ? zoom + '%' : t('Fit', 'Вписать')}
+      </Button>
+      <Button
+        title={t('Zoom in', 'Увеличить')}
+        onClick={() => setZoom(Math.min(300, Math.round(m.scale * 100) + 10))}
+      >
+        <Plus size={14} />
+      </Button>
+
+      {!m.preview && !m.right && (
+        <Button title={t('Show properties', 'Показать свойства')} onClick={() => m.setRight(true)}>
+          <PanelRightOpen />
+        </Button>
+      )}
+    </div>
   );
 }
 export function Tools() {
@@ -147,6 +192,14 @@ export function Tools() {
         onClick={() => m.setGuides(!m.guides)}
       >
         <Grid2x2 />
+      </Button>
+      <Button
+        title={t('Edit spacing', 'Редактировать отступы')}
+        aria-pressed={m.spacing}
+        className={m.spacing ? 'active' : ''}
+        onClick={() => m.setSpacing(!m.spacing)}
+      >
+        <BetweenVerticalStart />
       </Button>
       <Button
         title={t('Fit to screen (Ctrl+0)', 'Вписать (Ctrl+0)')}

@@ -3,7 +3,7 @@ import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 import { CodeXml, Download, Folder, Plus, RotateCcw, Keyboard, History } from 'lucide-react';
 import { useEditor } from '../context/useEditor';
 import { Button, Modal, TextDialog } from './common/UI';
-import { download, devices } from '../utils/projects';
+import { download, deviceLabel } from '../utils/projects';
 
 const Code = lazy(() => import('./Code'));
 
@@ -27,7 +27,7 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
   const close = () => show(null);
   useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (dialog) return;
+      if (dialog || (e.target instanceof Element && e.target.closest('dialog'))) return;
       const ctrl = e.ctrlKey || e.metaKey,
         k = e.code.replace(/^Key/, '');
       if (e.key === 'Escape') {
@@ -66,7 +66,9 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
   }, [m, store, dialog, show]);
-  const title = m.preview ? m.shown?.title || m.shown?.name || '404' : 'pkdesigner - Visual Frontend Editor';
+  const title = m.preview
+    ? m.shown?.title || m.shown?.name || '404'
+    : t('PKDesigner · Visual editor', 'PKDesigner · Визуальный редактор');
   useLayoutEffect(() => {
     const before = document.title;
     document.title = title;
@@ -106,7 +108,7 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
             onPointerDown={(e) => e.stopPropagation()}
             style={{
               left: Math.max(0, Math.min(innerWidth - 265, m.menu.x)),
-              top: Math.max(0, Math.min(innerHeight - 425, m.menu.y)),
+              top: Math.max(0, Math.min(innerHeight - 506, m.menu.y)),
             }}
           >
             <Actions />
@@ -245,6 +247,18 @@ function Actions({ palette = false }) {
     ['save', 'Save', 'Сохранить', 'Ctrl+S', m.store.save],
     ['undo', 'Undo', 'Отмена', 'Ctrl+Z', m.store.undo],
     ['redo', 'Redo', 'Повтор', 'Ctrl+Y', m.store.redo],
+    [
+      'assets',
+      'Assets',
+      'Ресурсы',
+      '',
+      () => {
+        m.setLeft(true);
+        m.setPanel('assets');
+      },
+    ],
+    ['fonts', 'Manage fonts', 'Управление шрифтами', '', () => m.show('fonts')],
+    ['spacing', 'Edit spacing', 'Редактировать отступы', '', () => m.setSpacing(!m.spacing)],
     ['devices', 'Canvas settings', 'Холст', '', () => m.show('devices')],
     ['code', 'Code & export', 'Код и экспорт', '', () => m.show('code')],
     ['versions', 'Versions', 'Версии', '', () => m.show('versions')],
@@ -259,7 +273,39 @@ function Actions({ palette = false }) {
       },
     ],
   ] as const;
+  const n = m.selected;
+  const siblings = m.selectedPath.at(-2)?.children ?? m.nodes;
+  const index = n ? siblings.indexOf(n) : -1;
+  const locked = m.selectedPath.some((v) => v.isLocked);
+  const local = (node: typeof n) => node && !['header', 'footer'].includes(node.tag);
+  const contextual =
+    !palette && n && m.ids.length === 1
+      ? [
+          {
+            id: 'lock',
+            label: n.isLocked ? t('Unlock layer', 'Разблокировать') : t('Lock layer', 'Заблокировать'),
+            run: () => m.update(n.id, { isLocked: !n.isLocked }),
+            disabled: m.selectedPath.slice(0, -1).some((v) => v.isLocked),
+          },
+          {
+            id: 'hide',
+            label: n.isHidden ? t('Show layer', 'Показать') : t('Hide layer', 'Скрыть'),
+            run: () => m.update(n.id, { isHidden: !n.isHidden }),
+            disabled: locked,
+          },
+          ...([-1, 1] as const).map((delta) => {
+            const neighbor = siblings[index + delta];
+            return {
+              id: delta < 0 ? 'up' : 'down',
+              label: delta < 0 ? t('Move up', 'Переместить выше') : t('Move down', 'Переместить ниже'),
+              disabled: locked || !local(n) || !local(neighbor) || neighbor.isLocked,
+              run: () => m.insert([n], { id: neighbor.id, where: delta < 0 ? 'before' : 'after' }, true),
+            };
+          }),
+        ]
+      : [];
   const actions = [
+    ...contextual.map((action) => ({ ...action, key: '' })),
     ...commands.map(([id, en, ru, key]) => ({ id, label: t(en, ru), key, run: () => m.command(id) })),
     ...(palette ? extra.map(([id, en, ru, key, run]) => ({ id, label: t(en, ru), key, run })) : []),
   ].filter((a) => a.label.toLowerCase().includes(search.toLowerCase()));
@@ -278,12 +324,24 @@ function Actions({ palette = false }) {
           }}
         />
       )}
+      {!palette && n && (
+        <strong>{m.ids.length > 1 ? m.ids.length + t(' selected', ' выбрано') : n.name}</strong>
+      )}
       <div className="actions">
         {actions.map((a) => (
           <Button
             key={a.id}
+            className={a.id === 'delete' ? 'danger' : ''}
+            disabled={
+              'disabled' in a
+                ? !!a.disabled
+                : !palette &&
+                  locked &&
+                  ['delete', 'cut', 'pasteStyle', 'rename', 'group', 'ungroup'].includes(a.id)
+            }
             onClick={() => {
               m.show(null);
+              m.setMenu(null);
               a.run();
             }}
           >
@@ -324,13 +382,24 @@ function Devices() {
       <div className="deviceList">
         {p.widths.map((width) => (
           <Button key={width} className={w === width ? 'active' : ''} onClick={() => set(width)}>
-            {devices[width] ?? 'Custom'} · {width}
+            {deviceLabel(width, t)} · {width}
           </Button>
         ))}
       </div>
       <div className="row">
-        <input aria-label="Width" type="number" value={w} onChange={(e) => set(+e.target.value)} /> ×{' '}
-        <input aria-label="Min height" type="number" value={h} onChange={(e) => change(+e.target.value)} />
+        <input
+          aria-label={t('Width', 'Ширина')}
+          type="number"
+          value={w}
+          onChange={(e) => set(+e.target.value)}
+        />{' '}
+        ×{' '}
+        <input
+          aria-label={t('Min height', 'Мин. высота')}
+          type="number"
+          value={h}
+          onChange={(e) => change(+e.target.value)}
+        />
         <Button
           title={t('Rotate', 'Поворот')}
           onClick={() => {
@@ -348,7 +417,7 @@ function Devices() {
           value={m.background || '#eef0f4'}
           onChange={(e) => m.setBackground(e.target.value)}
         />
-        <Button onClick={() => m.setBackground('')}>Reset</Button>
+        <Button onClick={() => m.setBackground('')}>{t('Reset', 'Сбросить')}</Button>
       </label>
       <Button
         className="primary"
@@ -371,8 +440,37 @@ function Fonts() {
   const m = useEditor(),
     t = m.t;
   const [font, rename] = useState('');
+  const families = Array.from(
+    new Set([...(m.project.googleFonts ?? []), ...m.project.fonts.map((f) => f.family)]),
+  );
   return (
     <>
+      {families.map((family) => (
+        <div key={family} className="line">
+          <Button
+            style={{ fontFamily: family }}
+            disabled={!m.selected}
+            onClick={() => {
+              m.style({ fontFamily: family }, false);
+              m.show(null);
+            }}
+          >
+            {family}
+          </Button>
+          <Button
+            className="danger"
+            onClick={() =>
+              m.store.edit((p) => ({
+                ...p,
+                fonts: p.fonts.filter((f) => f.family !== family),
+                googleFonts: p.googleFonts?.filter((f) => f !== family),
+              }))
+            }
+          >
+            {t('Remove', 'Убрать')}
+          </Button>
+        </div>
+      ))}
       <input
         placeholder={t('Font family', 'Название шрифта')}
         value={font}
@@ -382,7 +480,7 @@ function Fonts() {
         disabled={!/^[\w -]+$/.test(font)}
         onClick={() => {
           m.store.edit((p) => ({ ...p, googleFonts: Array.from(new Set([...(p.googleFonts ?? []), font])) }));
-          m.style({ fontFamily: font });
+          if (m.selected) m.style({ fontFamily: font });
           m.show(null);
         }}
       >
@@ -404,7 +502,7 @@ function Fonts() {
               ...p,
               fonts: [...p.fonts.filter((f) => f.family !== family), { family, src }],
             }));
-            m.style({ fontFamily: family });
+            if (m.selected) m.style({ fontFamily: family });
             m.show(null);
           };
           reader.readAsDataURL(file);

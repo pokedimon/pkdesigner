@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { projectSchema } from '../src/types/editor.ts';
+import { addImages, library, imageLayer } from '../src/utils/assets.ts';
 import { starter } from '../src/utils/initialElements.ts';
 import { place, cloneNodeWithFreshIds } from '../src/utils/treeUtils.ts';
 import { patch, resolve } from '../src/utils/styles.ts';
@@ -91,4 +92,35 @@ test('large multi-selection shares unmodified branches and respects ancestor loc
   );
   assert.equal(removeNodes(nodes, selected)[900], nodes[900]);
   assert.equal(removeNodes(nodes, new Set()), nodes);
+});
+
+test('image library reads old projects, deduplicates sources and validates JSON', () => {
+  const p = starter();
+  const old = library(p);
+  assert.equal(p.assets, undefined);
+  assert.ok(old.some((a) => a.src === '/images/lake.jpg'));
+  assert.equal(old.filter((a) => a.src === '/images/coast.jpg').length, 1);
+  const a = { id: 'new_photo', name: 'Trail.jpg', src: '/images/trail.jpg' };
+  const updated = addImages(p, [a, { ...a, id: 'other' }]);
+  assert.equal(updated.assets.length, old.length + 1);
+  assert.deepEqual(projectSchema.parse(JSON.parse(JSON.stringify(updated))), updated);
+  const layer = imageLayer(a);
+  assert.equal(layer.attributes.alt, 'Trail');
+  assert.equal(layer.attributes.src, a.src);
+  assert.notEqual(layer.id, a.id);
+  for (const entry of [a, { ...a, id: 'unsafe', src: 'javascript:void(0)' }]) {
+    assert.equal(projectSchema.safeParse({ ...updated, assets: [...updated.assets, entry] }).success, false);
+  }
+});
+test('shared header and footer cannot become nested by drag or paste', () => {
+  const p = starter();
+  const tree = pageNodes(p, p.pages[0]);
+  const hero = p.pages[0].nodes[0];
+  for (const item of [p.header[0], p.footer[0]]) {
+    assert.equal(place(tree, [item], { id: hero.id, where: 'inside' }, true), tree);
+    assert.equal(
+      place(tree, [cloneNodeWithFreshIds(item)], { id: hero.children[0].id, where: 'after' }),
+      tree,
+    );
+  }
 });

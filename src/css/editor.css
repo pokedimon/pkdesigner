@@ -1,15 +1,15 @@
 :root {
   --bg: #fff;
-  --soft: #f4f5f8;
+  --soft: #f4f5f9;
   --line: #e4e6ed;
-  --text: #232733;
-  --muted: #697182;
-  --ink: #444e62;
-  --blue: #4158ed;
-  --tint: #eaf0ff;
-  --stage: #edeff4;
-  --dot: #d2d6e0;
-  --shadow: 0 3px 14px #15243f12, 0 1px 3px #15243f0c;
+  --text: #1c2030;
+  --muted: #657087;
+  --ink: #3a4155;
+  --tint: #eeefff;
+  --blue: #5148dc;
+  --stage: #eef0f5;
+  --dot: #cdd1dd;
+  --shadow: 0 2px 6px #20294109, 0 6px 24px #20294108;
   font:
     13px/1.45 'Inter Variable',
     sans-serif;
@@ -19,16 +19,17 @@
 }
 :root.dark {
   color-scheme: dark;
-  --bg: #19191c;
-  --soft: #252529;
-  --line: #333338;
-  --text: #f4f4f5;
-  --muted: #a1a1aa;
-  --ink: #dadce5;
-  --blue: #94a3ff;
-  --tint: #282e50;
-  --stage: #101114;
-  --dot: #27292f;
+  --bg: #1a1b22;
+  --soft: #262833;
+  --line: #323541;
+  --text: #f0f1f8;
+  --muted: #a4abc0;
+  --ink: #d3d7e6;
+  --blue: #b6b0ff;
+  --tint: #323052;
+  --stage: #111219;
+  --dot: #2b2e3b;
+  --shadow: 0 4px 18px #0003;
 }
 body {
   overflow: hidden;
@@ -796,8 +797,7 @@ details:not([open]) > summary svg {
   cursor: nesw-resize;
 }
 .dim,
-.float,
-.spacingHandles {
+.float {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
@@ -828,18 +828,6 @@ details:not([open]) > summary svg {
 }
 .float svg {
   width: 14px;
-}
-.spacingHandles {
-  top: 100%;
-  display: flex;
-  gap: 6px;
-  padding: 6px;
-  background: #222;
-  color: white;
-  border-radius: 6px;
-}
-.spacingHandles button {
-  cursor: ns-resize;
 }
 .marquee {
   display: none;
@@ -889,16 +877,20 @@ details:not([open]) > summary svg {
   background-color: #387aff25 !important;
   outline-offset: -3px;
 }
-[data-drop='before'] {
+[data-drop='before']:not([data-reverse='true']),
+[data-drop='after'][data-reverse='true'] {
   box-shadow: inset 0 4px #387aff !important;
 }
-[data-drop='after'] {
+[data-drop='after']:not([data-reverse='true']),
+[data-drop='before'][data-reverse='true'] {
   box-shadow: inset 0 -4px #387aff !important;
 }
-[data-axis='x'][data-drop='before'] {
+[data-axis='x'][data-drop='before']:not([data-reverse='true']),
+[data-axis='x'][data-drop='after'][data-reverse='true'] {
   box-shadow: inset 4px 0 #387aff !important;
 }
-[data-axis='x'][data-drop='after'] {
+[data-axis='x'][data-drop='after']:not([data-reverse='true']),
+[data-axis='x'][data-drop='before'][data-reverse='true'] {
   box-shadow: inset -4px 0 #387aff !important;
 }
 dialog,
@@ -1089,7 +1081,7 @@ dialog::backdrop {
   .bar i,
   .top .save,
   .top .btn[title*='Ctrl'],
-  .tabs svg:not(.insertBtn svg) {
+  .tabs .btn:nth-child(-n + 2) svg {
     display: none;
   }
   .dashboard {

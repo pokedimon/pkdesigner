@@ -32,11 +32,11 @@ export function findParentAndIndex(
 }
 
 // Deep clones a node and assigns fresh unique IDs to avoid conflicts
-export function cloneNodeWithFreshIds(node: ElementNode, rename = true): ElementNode {
+export function cloneNodeWithFreshIds(node: ElementNode, rename = true, suffix = 'Copy'): ElementNode {
   return {
     ...node,
     id: generateId(),
-    name: rename ? `${node.name} (Copy)` : node.name,
+    name: rename ? `${node.name} (${suffix})` : node.name,
     ...(node.children ? { children: node.children.map((child) => cloneNodeWithFreshIds(child, false)) } : {}),
   };
 }
@@ -121,6 +121,12 @@ export function roots(nodes: ElementNode[], ids: string[]): ElementNode[] {
 export type Target = { id: string; where: 'before' | 'after' | 'inside' } | null;
 export function place(nodes: ElementNode[], items: ElementNode[], target: Target, moving = false) {
   if (!items.length || items.some((n) => moving && locked(nodes, n.id))) return nodes;
+  if (
+    target &&
+    items.some((n) => n.tag === 'header' || n.tag === 'footer') &&
+    (target.where === 'inside' || pathTo(nodes, target.id).length > 1)
+  )
+    return nodes;
   if (target && (findNodeById(items, target.id) || locked(nodes, target.id))) return nodes;
   const rest = moving ? removeNodes(nodes, new Set(items.map((item) => item.id))) : nodes;
   if (!target) return [...rest, ...items];

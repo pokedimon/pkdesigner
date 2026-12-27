@@ -110,7 +110,7 @@ export function DataPanel() {
             <label>
               {t('Table', 'Таблица')}
               <select
-                aria-label="Source table"
+                aria-label={t('Source table', 'Таблица данных')}
                 value={table?.name ?? ''}
                 onChange={(e) => choose(e.target.value)}
               >
@@ -135,7 +135,11 @@ export function DataPanel() {
                   </p>
                 ) : (
                   <>
-                    <select aria-label="Binding type" value={mode} onChange={(e) => select(e.target.value)}>
+                    <select
+                      aria-label={t('Binding type', 'Тип привязки')}
+                      value={mode}
+                      onChange={(e) => select(e.target.value)}
+                    >
                       <option value="list">
                         {t('Repeat for each record', 'Повторять для каждой записи')}
                       </option>
@@ -187,7 +191,7 @@ export function DataPanel() {
                   <label>
                     {t('Submit to column', 'Записывать в колонку')}
                     <select
-                      aria-label="Form column"
+                      aria-label={t('Form column', 'Поле формы')}
                       value={b?.kind === 'input' ? b.field : ''}
                       onChange={(e) => {
                         const field = table.fields.find((f) => f.name === e.target.value);
@@ -222,7 +226,7 @@ export function DataPanel() {
                       ? t('Image URL', 'Адрес изображения')
                       : t('Text column', 'Колонка текста')}
                     <select
-                      aria-label="Source column"
+                      aria-label={t('Source column', 'Поле данных')}
                       value={
                         b?.kind === 'field' || (b?.kind === 'record' && b.table === table.name) ? b.field : ''
                       }

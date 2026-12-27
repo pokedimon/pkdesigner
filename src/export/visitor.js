@@ -1,14 +1,38 @@
 // Public site API. This module is also distributed with exported sites.
+const russian = () => typeof document !== 'undefined' && document.documentElement.lang === 'ru';
+
+const messages = new Map([
+  ['Backend disconnected', 'Бэкенд отключён'],
+  ['Flask API unavailable', 'Сервер Flask недоступен'],
+  ['Site API is paused', 'API сайта приостановлен'],
+  ['Site not found', 'Сайт не найден'],
+  ['Table access denied', 'Нет доступа к таблице'],
+  ['Table not found', 'Таблица не найдена'],
+  ['Record not found', 'Запись не найдена'],
+  ['Duplicate table name or unique column value', 'Имя таблицы или уникальное значение уже занято'],
+  ['Unknown or read-only column', 'Колонка отсутствует или доступна только для чтения'],
+  ['Expected true or false', 'Выберите «Да» или «Нет»'],
+  ['Invalid integer', 'Введите целое число'],
+  ['Invalid number', 'Введите число'],
+]);
+export function apiMessage(text) {
+  if (!russian()) return text;
+  if (messages.has(text)) return messages.get(text);
+  return text
+    .replace(/^([a-z0-9_]+) is required$/, 'Заполните поле «$1»')
+    .replace(/^([a-z0-9_]+): invalid [a-z]+ value$/, 'Проверьте значение поля «$1»');
+}
+
 export function parseValue(type, text) {
   if (text === '') return null;
   if (type === 'boolean') {
-    if (!['true', 'false'].includes(text)) throw Error('Expected true or false');
+    if (!['true', 'false'].includes(text)) throw Error(apiMessage('Expected true or false'));
     return text === 'true';
   }
   if (type === 'integer' || type === 'number') {
     const n = Number(text);
     if (!text.trim() || !Number.isFinite(n) || (type === 'integer' && !Number.isSafeInteger(n)))
-      throw Error('Invalid ' + type);
+      throw Error(apiMessage('Invalid ' + type));
     return n;
   }
   return text;
@@ -23,16 +47,16 @@ export function dataPath(id, name) {
 }
 
 async function visit(site, table, suffix, options) {
-  if (!site) throw Error('Backend disconnected');
+  if (!site) throw Error(apiMessage('Backend disconnected'));
   const response = await fetch(dataPath(site, table) + suffix, {
     redirect: 'error',
     credentials: 'omit',
     ...options,
   });
   if (!response.headers.get('content-type')?.includes('application/json'))
-    throw Error('Flask API unavailable');
+    throw Error(apiMessage('Flask API unavailable'));
   const data = await response.json();
-  if (!response.ok) throw Error(response.status + ' · ' + data.error);
+  if (!response.ok) throw Error(response.status + ' · ' + apiMessage(data.error));
   return data;
 }
 

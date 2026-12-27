@@ -197,7 +197,10 @@ export function Dashboard({
             <Button
               className="primary"
               onClick={() =>
-                set({ title: t('New project', 'Новый проект'), submit: (name) => add(newProject(name)) })
+                set({
+                  title: t('New project', 'Новый проект'),
+                  submit: (name) => add(newProject(name, t('Home', 'Главная'))),
+                })
               }
             >
               <Plus />

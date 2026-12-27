@@ -35,7 +35,7 @@ export function Modal({ title, close, children }: { title: string; close: () => 
       <div className="dialogBody">
         <div className="line">
           <h2>{title}</h2>
-          <Button title="Close" onClick={close}>
+          <Button title={document.documentElement.lang === 'ru' ? 'Закрыть' : 'Close'} onClick={close}>
             <X />
           </Button>
         </div>

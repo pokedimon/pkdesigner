@@ -13,7 +13,8 @@ import {
   type ElementStyles,
 } from '../../types/editor';
 import { Button, Section } from '../common/UI';
-import { locked, updateNodeInTree } from '../../utils/treeUtils';
+import { readImage, addImages, imageTypes } from '../../utils/assets';
+import { locked } from '../../utils/treeUtils';
 import { resolve } from '../../utils/styles';
 import { StyleFields } from './StyleFields';
 
@@ -111,7 +112,7 @@ function Properties() {
               {hide ? <EyeOff /> : <Eye />}
             </Button>
             <select
-              aria-label="Tag"
+              aria-label={t('Tag', 'Тег')}
               value={n.tag}
               onChange={(e) => m.update(n.id, { tag: e.target.value as SupportedTag })}
             >
@@ -126,12 +127,23 @@ function Properties() {
         <div className="line">
           <span>{m.fluid ? m.styleWidth + ' px' : width === 1440 ? t('Base', 'База') : width + ' px'}</span>
           <select
-            aria-label="State"
+            aria-label={t('State', 'Состояние')}
             value={state}
             onChange={(e) => m.setState(states[e.target.selectedIndex])}
           >
             {states.map((s) => (
-              <option key={s}>{s}</option>
+              <option key={s} value={s}>
+                {t(
+                  s,
+                  {
+                    Default: 'Обычное',
+                    Hover: 'Наведение',
+                    Active: 'Нажатие',
+                    Focus: 'В фокусе',
+                    Disabled: 'Отключено',
+                  }[s],
+                )}
+              </option>
             ))}
           </select>
         </div>
@@ -141,7 +153,7 @@ function Properties() {
           <>
             <textarea
               ref={area}
-              aria-label="Text content"
+              aria-label={t('Text content', 'Текст')}
               rows={2}
               value={n.textContent ?? ''}
               onChange={(e) => m.update(n.id, { textContent: e.target.value, marks: undefined }, 'text')}
@@ -182,29 +194,14 @@ function Properties() {
             {t('Upload image', 'Загрузить изображение')}
             <input
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
+              accept={imageTypes.join(',')}
               onChange={async (event) => {
                 const file = event.target.files?.[0];
                 event.target.value = '';
                 if (!file) return;
                 try {
-                  if (!['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(file.type))
-                    throw Error();
-                  const src = await new Promise<string>((resolve, reject) => {
-                    const reader = new FileReader();
-                    reader.onerror = reject;
-                    reader.onload = () => resolve(String(reader.result));
-                    reader.readAsDataURL(file);
-                  });
-                  const img = new Image();
-                  img.src = src;
-                  await img.decode();
-                  m.change((tree) =>
-                    updateNodeInTree(tree, n.id, (current) => ({
-                      ...current,
-                      attributes: { ...current.attributes, src },
-                    })),
-                  );
+                  const asset = await readImage(file);
+                  m.store.edit((p) => addImages(p, [asset], n.id));
                 } catch {
                   m.notify(
                     t(
@@ -220,9 +217,13 @@ function Properties() {
         {n.tag === 'img' &&
           (['src', 'alt'] as const).map((k) => (
             <label key={k}>
-              {k}
+              {t(k, k === 'src' ? 'Адрес изображения' : 'Описание изображения')}
               {k === 'src' ? (
-                <Address label="src" value={n.attributes.src ?? ''} commit={(v) => attr('src', v)} />
+                <Address
+                  label={t('src', 'Адрес изображения')}
+                  value={n.attributes.src ?? ''}
+                  commit={(v) => attr('src', v)}
+                />
               ) : (
                 <input value={n.attributes[k] ?? ''} onChange={(e) => attr(k, e.target.value)} />
               )}
@@ -230,7 +231,7 @@ function Properties() {
           ))}
         {['input', 'textarea'].includes(n.tag) && (
           <label>
-            Placeholder
+            {t('Placeholder', 'Подсказка')}
             <input
               value={n.attributes.placeholder ?? ''}
               onChange={(e) => attr('placeholder', e.target.value)}
@@ -240,7 +241,7 @@ function Properties() {
         {['a', 'button'].includes(n.tag) && (
           <>
             <select
-              aria-label="Link to"
+              aria-label={t('Link to', 'Переход')}
               value={n.attributes.page ?? ''}
               onChange={(e) => attr('page', e.target.value)}
             >
@@ -268,7 +269,7 @@ function Properties() {
               checked={!!n.disabled}
               onChange={(e) => m.update(n.id, { disabled: e.target.checked })}
             />
-            Disabled
+            {t('Disabled', 'Отключено')}
           </label>
         )}
       </Section>
@@ -321,11 +322,11 @@ function PageSettings() {
         </span>
       )}
       <label>
-        SEO title
+        {t('SEO title', 'Заголовок для поиска')}
         <input value={q.title} onChange={(e) => m.updatePage({ title: e.target.value }, 'title')} />
       </label>
       <label>
-        SEO description
+        {t('SEO description', 'Описание для поиска')}
         <textarea
           value={q.description}
           onChange={(e) => m.updatePage({ description: e.target.value }, 'desc')}

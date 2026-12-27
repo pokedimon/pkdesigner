@@ -14,10 +14,11 @@ import {
   type Target,
 } from '../utils/treeUtils.ts';
 import { pageNodes, withTree, route, uniquePath, newPage } from '../utils/projects.ts';
-import { ELEMENT_PRESETS } from '../utils/elementPresets.ts';
+import { ELEMENT_PRESETS, createPreset } from '../utils/elementPresets.ts';
+import { imageLayer, library } from '../utils/assets.ts';
 import { patch } from '../utils/styles.ts';
 export type Translate = (en: string, ru: string) => string;
-export type Panel = 'layers' | 'insert' | 'pages';
+export type Panel = 'layers' | 'insert' | 'pages' | 'assets';
 type Dialog =
   | 'commands'
   | 'code'
@@ -110,6 +111,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const [state, setState] = useState<State>('Default');
 
   const [url, setUrl] = useState(location.hash.slice(1));
+  const [spacing, setSpacing] = useState(false);
   const [guides, setGuides] = useState(false);
   const [background, setBackground] = useState('');
   const [center, centerOn] = useState(0);
@@ -204,9 +206,12 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const after: Target = current.length ? { id: current[current.length - 1].id, where: 'after' } : null;
   const into: Target = selected && isContainer(selected) ? { id: selected.id, where: 'inside' } : after;
   function drop(payload: string, target: Target) {
-    if (payload.startsWith('add:')) {
-      const preset = ELEMENT_PRESETS[Number(payload.slice(4))];
-      if (preset) insert([preset.createNode()], target);
+    if (payload.startsWith('asset:')) {
+      const asset = library(project).find((a) => a.id === payload.slice(6));
+      if (asset) insert([imageLayer(asset)], target);
+    } else if (payload.startsWith('add:')) {
+      const index = Number(payload.slice(4));
+      if (ELEMENT_PRESETS[index]) insert([createPreset(index, t)], target);
     } else if (payload.startsWith('move:')) insert(roots(nodes, payload.slice(5).split(',')), target, true);
   }
   function remove() {
@@ -220,7 +225,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     show(null);
     if (name === 'paste' && clip.nodes)
       insert(
-        clip.nodes.map((n) => cloneNodeWithFreshIds(n)),
+        clip.nodes.map((n) => cloneNodeWithFreshIds(n, true, t('Copy', 'Копия'))),
         into,
       );
     if (!selected) return;
@@ -234,7 +239,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
         break;
       case 'duplicate':
         insert(
-          current.map((n) => cloneNodeWithFreshIds(n)),
+          current.map((n) => cloneNodeWithFreshIds(n, true, t('Copy', 'Копия'))),
           after,
         );
         break;
@@ -260,7 +265,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
       case 'group': {
         if (current.some((n) => locked(nodes, n.id) || ['header', 'footer'].includes(n.tag))) return;
         const group = ELEMENT_PRESETS[0].createNode();
-        group.name = 'Group';
+        group.name = t('Group', 'Группа');
         group.styles = { display: 'block' };
         group.children = current;
         const [first, ...rest] = current;
@@ -337,6 +342,8 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     preview,
     previewPage,
     togglePreview,
+    spacing,
+    setSpacing,
     guides,
     setGuides,
     background,

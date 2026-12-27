@@ -5,6 +5,7 @@ import '@fontsource-variable/inter';
 import '@fontsource/dm-serif-display/latin-400.css';
 import './css/output.css';
 import './css/editor.css';
+import './css/studio.css';
 const root = createRoot(document.getElementById('root')!);
 load()
   .then((workspace) => root.render(<App initial={workspace} />))
