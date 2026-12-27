@@ -4,7 +4,7 @@
 
 ## Быстрый запуск из релиза
 
-Скачайте [pkdesigner-v1.0.0.zip](https://github.com/pokedimon/pkdesigner/releases/download/v1.0.0/pkdesigner-v1.0.0.zip) и распакуйте в доступную для записи папку. В архиве уже есть собранный интерфейс. Используйте Python 3.12 с SQLite 3.37 или новее. Из папки с файлом `requirements.txt` выполните команды для своей системы.
+На [странице релиза](https://github.com/pokedimon/pkdesigner/releases/tag/v1.0.0) нажмите **Скачать pkdesigner-v1.0.0.zip** в описании и распакуйте архив в доступную для записи папку. В архиве уже есть собранный интерфейс. Используйте Python 3.12 с SQLite 3.37 или новее. Из папки с файлом `requirements.txt` выполните команды для своей системы.
 
 **Linux и macOS**
 
