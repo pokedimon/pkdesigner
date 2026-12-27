@@ -7,6 +7,7 @@ import './css/output.css';
 import './css/editor.css';
 import './css/studio.css';
 import './css/library.css';
+import './css/events.css';
 const root = createRoot(document.getElementById('root')!);
 load()
   .then((workspace) => root.render(<App initial={workspace} />))

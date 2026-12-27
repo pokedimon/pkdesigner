@@ -1,3 +1,4 @@
+import motion from './motion.js?raw';
 import { strToU8, zipSync, type Zippable } from 'fflate';
 import inter from '@fontsource-variable/inter/index.css?raw';
 import serif from '@fontsource/dm-serif-display/latin-400.css?raw';
@@ -19,7 +20,7 @@ const urls = import.meta.glob<string>(
 
 export function buildSite(project: Project, options: Options) {
   const fonts = (inter + '\n' + serif).replaceAll('./files/', 'media/');
-  const site = generate(project, options, { visitor, staticJS, bindings, fonts });
+  const site = generate(project, options, { visitor, staticJS, bindings, fonts, motion });
   const prefix = options.format === 'react' ? 'public/' : '';
   const resources = new Map<string, string>();
   for (const [source, path] of site.assets) resources.set(prefix + path, source);

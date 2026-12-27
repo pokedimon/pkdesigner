@@ -89,6 +89,10 @@ test('download, build and run both site formats against the public Flask API', a
       { tag: 'button', id: 'send', name: 'send', styles: {}, attributes: {}, textContent: 'Submit' },
     ],
   };
+  const [badge, , description] = nodes[0].children!;
+  badge.action = { kind: 'toggle', target: description.id };
+  badge.motion = { effect: 'pulse', trigger: 'click', duration: 2000, easing: 'ease-out', delay: 0 };
+  description.startHidden = true;
   p.pages[1].path = '/near/by';
   await page.goto('/');
   await page.getByTitle('All projects').click();
@@ -145,6 +149,15 @@ test('download, build and run both site formats against the public Flask API', a
     await page.goto('/site/' + format + '/index.html');
     await expect(page.locator('h1')).toHaveText(initial);
     await expect(page.locator('h1')).toHaveCSS('font-size', '112px');
+    const control = page.getByText('CURATED ADVENTURES', { exact: true });
+    const details = page.locator('section p').first();
+    await expect(details).toBeHidden();
+    await control.click();
+    await expect(details).toBeVisible();
+    await expect(control).toHaveAttribute('aria-expanded', 'true');
+    expect(await control.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
+    await control.press('Enter');
+    await expect(details).toBeHidden();
     await page.getByLabel('name', { exact: true }).fill(next);
     await page.getByText('Submit', { exact: true }).click();
     await expect(page.locator('h1')).toHaveText(next);

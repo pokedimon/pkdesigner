@@ -31,14 +31,31 @@ export function findParentAndIndex(
   return null;
 }
 
-// Deep clones a node and assigns fresh unique IDs to avoid conflicts
+// Assign IDs before copying actions so forward and sibling references stay inside the copy.
+export function cloneBranch(
+  nodes: ElementNode[],
+  suffix?: string,
+  assign: (n: ElementNode) => string = generateId,
+) {
+  const ids = new Map<string, string>();
+  function collect(n: ElementNode) {
+    ids.set(n.id, assign(n));
+    n.children?.forEach(collect);
+  }
+  nodes.forEach(collect);
+  function copy(n: ElementNode, root = false): ElementNode {
+    return {
+      ...n,
+      id: ids.get(n.id)!,
+      name: root && suffix ? n.name + ' (' + suffix + ')' : n.name,
+      ...(n.action ? { action: { ...n.action, target: ids.get(n.action.target) ?? n.action.target } } : {}),
+      ...(n.children ? { children: n.children.map((child) => copy(child)) } : {}),
+    };
+  }
+  return nodes.map((n) => copy(n, true));
+}
 export function cloneNodeWithFreshIds(node: ElementNode, rename = true, suffix = 'Copy'): ElementNode {
-  return {
-    ...node,
-    id: generateId(),
-    name: rename ? `${node.name} (${suffix})` : node.name,
-    ...(node.children ? { children: node.children.map((child) => cloneNodeWithFreshIds(child, false)) } : {}),
-  };
+  return cloneBranch([node], rename ? suffix : undefined)[0];
 }
 
 // Copy only changed branches so undo history can share the untouched subtrees.

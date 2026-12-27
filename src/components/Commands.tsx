@@ -267,6 +267,16 @@ function Actions({ palette = false }) {
         m.setPanel('assets');
       },
     ],
+    [
+      'events',
+      'Interactions',
+      'События',
+      '',
+      () => {
+        m.setRight(true);
+        m.setTab('events');
+      },
+    ],
     ['fonts', 'Manage fonts', 'Управление шрифтами', '', () => m.show('fonts')],
     ['spacing', 'Edit spacing', 'Редактировать отступы', '', () => m.setSpacing(!m.spacing)],
     ['devices', 'Canvas settings', 'Холст', '', () => m.show('devices')],

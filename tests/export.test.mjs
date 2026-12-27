@@ -8,6 +8,7 @@ import { newPage } from '../src/utils/projects.ts';
 const source = (name) => readFileSync(new URL('../src/export/' + name, import.meta.url), 'utf8');
 const sources = {
   visitor: source('visitor.js'),
+  motion: source('motion.js'),
   staticJS: source('static.js'),
   bindings: source('Bindings.tsx'),
   fonts: '',
@@ -32,6 +33,8 @@ test('export nested routes, metadata, responsive states, rich text and safe valu
   assert.match(files['index.html'], /href="shop\/coast\/index.html"/);
   assert.match(files['index.html'], />abc<\/span> &lt;script&gt;/);
   assert.doesNotMatch(files['index.html'], /CURATED ADVENTURES/);
+  assert.doesNotMatch(files['index.html'], /data-pk-/);
+  assert.doesNotMatch(files['site.js'], /bindInteractions/);
   assert.match(files['shop/coast/index.html'], /href="\.\.\/\.\.\/index.html"/);
   assert.match(files['shop/coast/index.html'], /src="\.\.\/\.\.\/media\/alps.jpg"/);
   assert.doesNotMatch(files['shop/coast/index.html'], /<script>|<style>/);

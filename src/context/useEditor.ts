@@ -2,7 +2,7 @@ import { createContext, useContext, useState, useMemo, useRef, useEffect } from 
 import type { Store } from './workspace.ts';
 import { type ElementNode, type ElementStyles, type Page, type State, isContainer } from '../types/editor.ts';
 import {
-  cloneNodeWithFreshIds,
+  cloneBranch,
   updateNodes,
   removeNodes,
   deleteNodeFromTree,
@@ -117,7 +117,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const [guides, setGuides] = useState(false);
   const [background, setBackground] = useState('');
   const [center, centerOn] = useState(0);
-  const [tab, setTab] = useState<'design' | 'data' | 'page'>('design');
+  const [tab, setTab] = useState<'design' | 'data' | 'page' | 'events'>('design');
   function select(id?: string, more = false) {
     selectIds((old) =>
       !id ? [] : more ? (old.includes(id) ? old.filter((i) => i !== id) : [...old, id]) : [id],
@@ -158,11 +158,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     const next = copy
       ? {
           ...copy,
-          ...newPage(
-            name,
-            path,
-            copy.nodes.map((n) => cloneNodeWithFreshIds(n, false)),
-          ),
+          ...newPage(name, path, cloneBranch(copy.nodes)),
           title: copy.title,
           description: copy.description,
         }
@@ -238,11 +234,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     const clip = clipboard.current;
     setMenu(null);
     show(null);
-    if (name === 'paste' && clip.nodes)
-      insert(
-        clip.nodes.map((n) => cloneNodeWithFreshIds(n, true, t('Copy', 'Копия'))),
-        into,
-      );
+    if (name === 'paste' && clip.nodes) insert(cloneBranch(clip.nodes, t('Copy', 'Копия')), into);
     if (!selected) return;
     const path = selectedPath;
     switch (name) {
@@ -253,10 +245,7 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
         else notify(t('Copied', 'Скопировано'));
         break;
       case 'duplicate':
-        insert(
-          current.map((n) => cloneNodeWithFreshIds(n, true, t('Copy', 'Копия'))),
-          after,
-        );
+        insert(cloneBranch(current, t('Copy', 'Копия')), after);
         break;
       case 'delete':
         remove();

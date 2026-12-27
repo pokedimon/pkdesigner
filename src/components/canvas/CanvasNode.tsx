@@ -1,3 +1,4 @@
+import { interactionAttrs } from '../../utils/interactions';
 import { LiveData, LiveForm } from '../../export/Bindings';
 import { imageSource } from '../../export/visitor.js';
 import { connection, type Row } from '../../utils/backend';
@@ -114,7 +115,9 @@ function RenderedNode({ node: n, width, passive = false, parentLocked = false, r
   }
   if (css.WebkitLineClamp)
     Object.assign(css, { display: '-webkit-box', WebkitBoxOrient: 'vertical', overflow: 'hidden' });
+  const interaction = preview ? interactionAttrs(n) : {};
   const common = {
+    ...interaction,
     'data-node': n.id,
     'data-selected': selected || undefined,
     'data-hover': (!passive && !preview && m.hover === n.id) || undefined,
@@ -127,7 +130,7 @@ function RenderedNode({ node: n, width, passive = false, parentLocked = false, r
     step: input?.type === 'number' ? 'any' : undefined,
     alt: a.alt,
     type:
-      form && n.tag === 'button' && !page
+      form && n.tag === 'button' && !page && !n.action
         ? 'submit'
         : input
           ? input.type === 'integer'
@@ -135,15 +138,17 @@ function RenderedNode({ node: n, width, passive = false, parentLocked = false, r
             : input.type === 'boolean'
               ? 'text'
               : input.type
-          : a.type,
+          : n.tag === 'button' && n.action
+            ? 'button'
+            : a.type,
     pattern: input?.type === 'boolean' ? 'true|false' : undefined,
     placeholder: a.placeholder,
     rows: a.rows ? Number(a.rows) : undefined,
     disabled: preview && n.disabled,
-    href: n.tag === 'a' ? href : undefined,
+    href: n.tag === 'a' && !n.action && !n.disabled ? href : undefined,
     target: n.tag === 'a' && href?.startsWith('http') ? '_blank' : undefined,
     rel: n.tag === 'a' ? 'noopener noreferrer' : undefined,
-    tabIndex: preview ? undefined : -1,
+    tabIndex: preview ? (interaction.role ? 0 : undefined) : -1,
     onClick: (e: MouseEvent) => {
       e.stopPropagation();
       if (!preview) {
@@ -151,7 +156,7 @@ function RenderedNode({ node: n, width, passive = false, parentLocked = false, r
         if (!passive && !editing) m.select(n.id, e.shiftKey);
         return;
       }
-      if (n.disabled) {
+      if (n.disabled || n.action) {
         e.preventDefault();
         return;
       }

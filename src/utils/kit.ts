@@ -1,6 +1,6 @@
 import type { ElementNode, ElementStyles, KitItem, Project } from '../types/editor.ts';
 import { generateId } from './elementPresets.ts';
-import { updateNodes } from './treeUtils.ts';
+import { updateNodes, cloneBranch } from './treeUtils.ts';
 
 type Component = Extract<KitItem, { kind: 'component' }>;
 type Preset = Extract<KitItem, { kind: 'style' }>;
@@ -58,11 +58,10 @@ export function instance(item: Component, old?: ElementNode) {
       if (node.partId) known.set(node.partId, node.id);
       return node;
     });
-  const result = mapTree([item.root], (node) => {
-    const key = node.partId ?? node.id;
-    return { ...node, id: known.get(key) ?? generateId(), partId: key };
-  })[0];
-  return { ...result, id: old?.id ?? result.id, componentId: item.id };
+  const [result] = cloneBranch([item.root], undefined, (node) =>
+    node === item.root && old ? old.id : (known.get(node.partId ?? node.id) ?? generateId()),
+  );
+  return { ...result, componentId: item.id };
 }
 
 export function saveItem(

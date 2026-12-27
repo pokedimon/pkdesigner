@@ -22,7 +22,7 @@ import { Button, TextDialog } from '../common/UI';
 import { Thumbnail } from '../canvas/CanvasNode';
 import { start, clearDrop } from '../dnd';
 
-export function DesignKit() {
+export default function DesignKit() {
   const m = useEditor(),
     { project: p, t, selected: n, store } = m;
   const [view, choose] = useState<'component' | 'style' | 'section'>(

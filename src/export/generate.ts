@@ -1,3 +1,4 @@
+import { interactionAttrs } from '../utils/interactions.ts';
 import { isContainer, isText, type Project, type Page, type ElementNode } from '../types/editor.ts';
 import { pageNodes } from '../utils/projects.ts';
 import { stylesheet } from './styles.ts';
@@ -11,6 +12,7 @@ export type Options = {
 };
 export type Sources = {
   visitor: string;
+  motion: string;
   staticJS: string;
   bindings: string;
   fonts: string;
@@ -40,7 +42,8 @@ export function generate(p: Project, options: Options, sources: Sources) {
   const nl = compact ? '' : '\n';
   const indent = (level: number) => (compact ? '' : '  '.repeat(level));
   const text = (value: string) => (react ? '{' + JSON.stringify(value) + '}' : escape(value));
-  let live = false;
+  let live = false,
+    interactive = false;
   function asset(src: string) {
     // Don't request arbitrary user-controlled paths when assembling an archive.
     const demo = /^\/images\/(alps|lake|peak|coast|trail)\.jpg$/.exec(src);
@@ -81,7 +84,8 @@ export function generate(p: Project, options: Options, sources: Sources) {
     const root = '../'.repeat(file.split('/').length - 1);
     const component = layer ? 'Component' : 'Page' + (index + 1);
     const bindings = new Set<string>();
-    let boundImages = false;
+    let boundImages = false,
+      withEvents = false;
     function render(n: ElementNode, depth: number, scope?: 'form' | 'record'): string {
       if (n.isHidden) return '';
       css.add(n);
@@ -113,11 +117,17 @@ export function generate(p: Project, options: Options, sources: Sources) {
         attrs.push(v === true ? name : name + '="' + escape(v) + '"');
       }
       attr(react ? 'className' : 'class', 'pk-' + n.id);
-      const target = p.pages.find(
-        (page) =>
-          page.id === a.page ||
-          (!a.page && a.href && (page.path === a.href || (a.href === '/' && page.id === p.home))),
-      );
+      const hooks = interactionAttrs(n, actionTargets.has(n.id));
+      for (const [key, value] of Object.entries(hooks)) attr(key, value);
+      if (hooks.role) attrs.push(react ? 'tabIndex={0}' : 'tabindex="0"');
+      if (n.motion || n.action || n.startHidden) interactive = withEvents = true;
+      const target =
+        !n.action &&
+        p.pages.find(
+          (page) =>
+            page.id === a.page ||
+            (!a.page && a.href && (page.path === a.href || (a.href === '/' && page.id === p.home))),
+        );
       const link = target
         ? layer
           ? target.id === p.home
@@ -128,7 +138,7 @@ export function generate(p: Project, options: Options, sources: Sources) {
       const field = scope === 'record' && (b?.kind === 'record' || b?.kind === 'field') ? b.field : '';
       const value = `String(row["${field}"] ?? "")`;
       if (field && !react) attr('data-field', field);
-      if (tag === 'a' && !n.disabled) {
+      if (tag === 'a' && !n.disabled && !n.action) {
         attr('href', link);
         if (link?.startsWith('http')) {
           attr('target', '_blank');
@@ -146,7 +156,7 @@ export function generate(p: Project, options: Options, sources: Sources) {
         attr('alt', a.alt ?? '');
       }
       if (tag === 'button') {
-        attr('type', scope === 'form' && !target ? 'submit' : 'button');
+        attr('type', scope === 'form' && !target && !n.action ? 'submit' : 'button');
         if (target && link) {
           if (react) attrs.push(`onClick={() => location.assign(${JSON.stringify(link)})}`);
           else attr('data-go', link);
@@ -187,6 +197,13 @@ export function generate(p: Project, options: Options, sources: Sources) {
     }
 
     const nodes = layer ? [layer] : pageNodes(p, q);
+    const actionTargets = new Set<string>();
+    function collectTargets(n: ElementNode) {
+      if (n.isHidden) return;
+      if (n.action?.target && !n.disabled) actionTargets.add(n.action.target);
+      n.children?.forEach(collectTargets);
+    }
+    nodes.forEach(collectTargets);
     const body = nodes
       .map((n) => render(n, react ? 3 : 2))
       .filter(Boolean)
@@ -220,11 +237,21 @@ export function generate(p: Project, options: Options, sources: Sources) {
     files[file] = compact ? result.map((s) => s.trim()).join('') : result.join('\n');
     if (react) {
       const imports = [];
+      if (withEvents)
+        imports.push(
+          "import { useLayoutEffect, useRef } from 'react';",
+          "import { bindInteractions } from './motion.js';",
+        );
+      const setup = withEvents
+        ? '  const scope = useRef<HTMLDivElement>(null);\n  useLayoutEffect(() => bindInteractions(scope.current!), []);\n'
+        : '';
+      const open = withEvents ? '<div ref={scope} style={{ display: "contents" }}>' : '<>';
+      const close = withEvents ? '</div>' : '</>';
       if (bindings.size) imports.push(`import { ${[...bindings].join(', ')} } from './Bindings';`);
       if (boundImages) imports.push("import { imageSource } from './visitor.js';");
       files['src/' + component + '.tsx'] = [
         ...imports,
-        `export default function ${component}() {\n  return (\n    <>\n${body}\n    </>\n  );\n}\n`,
+        `export default function ${component}() {\n${setup}  return (\n    ${open}\n${body}\n    ${close}\n  );\n}\n`,
       ].join('\n');
       files['src/' + component + '.main.tsx'] =
         `import { createRoot } from 'react-dom/client';\nimport ${component} from './${component}';\n\ncreateRoot(document.getElementById('root')!).render(<${component} />);\n`;
@@ -234,7 +261,11 @@ export function generate(p: Project, options: Options, sources: Sources) {
     (f) => `@font-face { font-family: "${f.family}"; src: url("${asset(f.src)}"); font-display: swap; }`,
   );
   files[prefix + 'site.css'] = css.finish([sources.fonts, ...fonts].join(nl));
+  if (interactive)
+    files[prefix + 'site.css'] +=
+      '\n[data-pk-hidden]{display:none!important}[data-pk-action]{cursor:pointer}@media(prefers-reduced-motion:no-preference){[data-pk-wait]{opacity:0!important}}';
   if (react) {
+    if (interactive) files['src/motion.js'] = sources.motion;
     if (live) {
       files['src/visitor.js'] = sources.visitor;
       files['src/Bindings.tsx'] = sources.bindings;
@@ -279,12 +310,15 @@ export function generate(p: Project, options: Options, sources: Sources) {
     const api = live
       ? sources.visitor.replace(/^export /gm, '') + '\n' + sources.staticJS.replace(/^import .*$/m, '')
       : '';
+    const actions = interactive
+      ? sources.motion.replace(/^export /gm, '') + '\nbindInteractions(document.body);\n'
+      : '';
     files['site.js'] = `(() => {
   document.addEventListener('click', event => {
     const button = event.target.closest('button[data-go]');
     if (button && !button.disabled) location.assign(button.dataset.go);
   });
-${api}})();
+${actions}${api}})();
 `;
   }
   return { files, assets, live };

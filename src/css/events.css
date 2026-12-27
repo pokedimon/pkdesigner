@@ -1,0 +1,116 @@
+.stage.preview [data-pk-hidden] {
+  display: none !important;
+}
+.stage.preview [data-pk-action] {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .stage.preview [data-pk-wait] {
+    opacity: 0 !important;
+  }
+}
+.panel.right .eventsTab {
+  margin-left: auto;
+  min-width: 20px;
+}
+.panel.right .tabs {
+  gap: 11px;
+}
+.eventIntro {
+  display: grid;
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding: 15px;
+}
+.eventIntro strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.eventIntro svg {
+  color: var(--blue);
+  flex-shrink: 0;
+}
+.eventsPanel .fields {
+  gap: 13px;
+}
+.eventsPanel .row {
+  white-space: normal;
+}
+.eventsPanel .eventLine {
+  display: grid;
+  grid-template-columns: 39% minmax(0, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+.eventLine span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+}
+.eventLine svg {
+  color: var(--muted);
+}
+.targetPicker {
+  display: grid;
+  gap: 5px;
+}
+.targetPicker .btn {
+  padding: 5px;
+  color: var(--blue);
+}
+.eventsPanel .effectGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.effectGrid .btn {
+  flex-direction: column;
+  min-height: 54px;
+  padding: 3px 1px;
+  font-size: 10px;
+  border: 1px solid var(--line);
+  gap: 5px;
+}
+.effectGrid .btn svg {
+  width: 17px;
+  height: 17px;
+}
+.effectGrid .btn[aria-pressed='true'] {
+  color: var(--blue);
+  background: var(--tint);
+  border-color: var(--blue);
+}
+.motionTime .line input[type='number'] {
+  width: 75px;
+  padding: 4px 6px;
+}
+.motionTime input[type='range'] {
+  width: 100%;
+  margin-top: 5px;
+  accent-color: var(--blue);
+  cursor: pointer;
+}
+.motionTrack {
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+}
+.motionTrack span {
+  display: block;
+  border-radius: 4px;
+  background: var(--blue);
+  height: 6px;
+}
+.eventsPanel .primary svg {
+  width: 14px;
+}
+.eventsPanel .danger {
+  color: #ce3e48;
+}
+.dark .eventsPanel .danger {
+  color: #ffa5a9;
+}

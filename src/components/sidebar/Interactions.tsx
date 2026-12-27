@@ -1,0 +1,325 @@
+import { useMemo } from 'react';
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowLeft,
+  ArrowRight,
+  Maximize2,
+  Activity,
+  Blend,
+  Play,
+  MousePointerClick,
+  Zap,
+  RotateCcw,
+  LocateFixed,
+  Timer,
+} from 'lucide-react';
+import { actionKinds, effects, triggers, timings, type Motion } from '../../types/editor';
+import { useEditor } from '../../context/useEditor';
+import { targets } from '../../utils/interactions';
+import { locked } from '../../utils/treeUtils';
+import { playMotion } from '../../export/motion.js';
+import { Button, Section } from '../common/UI';
+
+const initial: Motion = { effect: 'rise', trigger: 'load', duration: 550, delay: 0, easing: 'ease-out' };
+function TimeField({
+  name,
+  value,
+  delay = false,
+  change,
+}: {
+  name: string;
+  value: number;
+  delay?: boolean;
+  change: (n: number) => void;
+}) {
+  const low = delay ? 0 : 50,
+    high = delay ? 30000 : 10000;
+  const { t } = useEditor();
+  return (
+    <div className="motionTime">
+      <div className="line">
+        <span>{name}</span>
+        <div className="row">
+          <input
+            type="number"
+            key={value}
+            aria-label={name}
+            defaultValue={value}
+            min={low}
+            max={high}
+            step={50}
+            onBlur={(e) => {
+              const raw = e.target.value;
+              const next = raw ? Math.max(low, Math.min(high, Math.round(Number(raw)))) : value;
+              e.target.value = String(next);
+              if (next !== value) change(next);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+            }}
+          />
+          <small>{t('ms', 'мс')}</small>
+        </div>
+      </div>
+      <input
+        type="range"
+        min={low}
+        max={Math.max(3000, value)}
+        step={50}
+        aria-label={name + t(' slider', ' · ползунок')}
+        value={value}
+        onChange={(e) => change(Number(e.target.value))}
+      />
+    </div>
+  );
+}
+
+export default function Interactions() {
+  const m = useEditor(),
+    { t, selected: n, nodes } = m;
+  const choices = useMemo(() => targets(nodes), [nodes]);
+  if (!n) return null;
+  if (m.selectedPath.some((v) => v.isLocked))
+    return (
+      <p className="hint">
+        {t('Unlock this layer or its parent in Layers.', 'Снимите блокировку слоя или его родителя.')}
+      </p>
+    );
+  if (m.ids.length > 1)
+    return (
+      <p className="hint">
+        {t('Choose one layer to edit interactions.', 'Для настройки событий выберите один слой.')}
+      </p>
+    );
+  const { action, motion } = n;
+  const target = choices.find((v) => v.id === action?.target)?.node;
+  const set = (value: Partial<Motion>, key?: string) =>
+    m.update(n.id, { motion: { ...(motion ?? initial), ...value } }, key);
+  const showMotion = () => {
+    const element = document.querySelector('.frame [data-selected]');
+    if (motion && element && !playMotion(element, motion))
+      m.notify(t('Check your reduced motion settings.', 'В системе включено уменьшение движения.'));
+  };
+  const waiting = action && !target;
+  const info = t(
+    'Actions run in Preview and on exported sites.',
+    'Действия работают в просмотре и на экспортированном сайте.',
+  );
+  return (
+    <div className="eventsPanel">
+      <div className="eventIntro">
+        <strong>
+          <Zap />
+          {n.name}
+        </strong>
+        <small>{info}</small>
+      </div>
+      <Section name={t('On click', 'При нажатии')} open>
+        {!['input', 'textarea'].includes(n.tag) && (
+          <>
+            <label className="eventLine">
+              <span>
+                <MousePointerClick />
+                {t('Action', 'Действие')}
+              </span>
+              <select
+                aria-label={t('Click action', 'Действие при нажатии')}
+                value={action?.kind ?? ''}
+                onChange={(e) => {
+                  const kind = e.target.value as (typeof actionKinds)[number];
+                  m.update(n.id, { action: kind ? { kind, target: action?.target ?? '' } : undefined });
+                }}
+              >
+                <option value="">{t('Default', 'Обычное')}</option>
+                {actionKinds.map((kind, i) => (
+                  <option key={kind} value={kind}>
+                    {t(
+                      ['Scroll to', 'Toggle visibility', 'Show', 'Hide', 'Play animation'][i],
+                      ['Прокрутить к', 'Переключить', 'Показать', 'Скрыть', 'Запустить эффект'][i],
+                    )}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {action && (
+              <>
+                <div className="targetPicker">
+                  <small>{t('Target layer', 'Целевой слой')}</small>
+                  <div className="row">
+                    <select
+                      aria-label={t('Target layer', 'Целевой слой')}
+                      value={target?.id ?? ''}
+                      onChange={(e) => m.update(n.id, { action: { ...action, target: e.target.value } })}
+                    >
+                      <option value="">{t('Choose a layer…', 'Выберите слой…')}</option>
+                      {choices.map((v) => (
+                        <option key={v.id} value={v.id}>
+                          {v.id === n.id ? t('This layer', 'Этот слой') : v.name}
+                        </option>
+                      ))}
+                    </select>
+                    <Button
+                      title={t('Select target', 'Выбрать цель')}
+                      disabled={!target}
+                      onClick={() => {
+                        m.select(target!.id);
+                        m.setTab('events');
+                        m.centerOn((v) => Math.abs(v) + 1);
+                      }}
+                    >
+                      <LocateFixed />
+                    </Button>
+                  </div>
+                </div>
+                {waiting && (
+                  <small className="danger">
+                    {action.target
+                      ? t('Target missing or hidden.', 'Цель отсутствует или скрыта.')
+                      : t('Select a target to finish setup.', 'Укажите цель действия.')}
+                  </small>
+                )}
+                {target && target !== n && ['toggle', 'show', 'hide'].includes(action.kind) && (
+                  <label className="row">
+                    <input
+                      type="checkbox"
+                      checked={!!target.startHidden}
+                      disabled={locked(m.nodes, target.id)}
+                      onChange={(e) => m.update(target.id, { startHidden: e.target.checked || undefined })}
+                    />
+                    {t('Hide target initially', 'Изначально скрыть цель')}
+                  </label>
+                )}
+                {action.kind === 'animate' && target && !target.motion && (
+                  <small className="danger">
+                    {t('Choose an animation on the target.', 'Настройте анимацию целевого слоя.')}
+                  </small>
+                )}
+                {['button', 'a'].includes(n.tag) && (
+                  <small>
+                    {t(
+                      'Select Default to restore the usual link or submit behavior.',
+                      'Выберите «Обычное», чтобы вернуть переход по ссылке или отправку формы.',
+                    )}
+                  </small>
+                )}
+              </>
+            )}
+          </>
+        )}
+        <label className="row">
+          <input
+            type="checkbox"
+            checked={!!n.startHidden}
+            onChange={(e) => m.update(n.id, { startHidden: e.target.checked || undefined })}
+          />
+          {t('Start this layer hidden', 'Скрыть слой при запуске')}
+        </label>
+      </Section>
+      <Section name={t('Animation', 'Анимация')} open>
+        <div className="effectGrid">
+          {effects.map((effect, i) => {
+            const Icon = [Blend, ArrowUp, ArrowDown, ArrowRight, ArrowLeft, Maximize2, Activity][i];
+            const name = t(
+              ['Fade', 'Rise', 'Drop', 'From left', 'From right', 'Zoom', 'Pulse'][i],
+              ['Плавно', 'Вверх', 'Вниз', 'Слева', 'Справа', 'Масштаб', 'Пульс'][i],
+            );
+            return (
+              <Button key={effect} aria-pressed={motion?.effect === effect} onClick={() => set({ effect })}>
+                <Icon />
+                {name}
+              </Button>
+            );
+          })}
+          <Button disabled={!motion} onClick={() => m.update(n.id, { motion: undefined })}>
+            <RotateCcw />
+            {t('None', 'Сброс')}
+          </Button>
+        </div>
+        {motion && (
+          <>
+            <label className="eventLine">
+              <span>
+                <Zap />
+                {t('Trigger', 'Запуск')}
+              </span>
+              <select
+                aria-label={t('Animation trigger', 'Запуск анимации')}
+                value={motion.trigger}
+                onChange={(e) => set({ trigger: e.target.value as Motion['trigger'] })}
+              >
+                {triggers.map((kind, i) => (
+                  <option key={kind} value={kind}>
+                    {t(
+                      ['Page load', 'In view', 'Hover', 'Click', 'Manual'][i],
+                      ['Загрузка', 'Видимость', 'Наведение', 'Нажатие', 'Вручную'][i],
+                    )}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {motion.trigger === 'view' && (
+              <label className="row">
+                <input
+                  type="checkbox"
+                  checked={!!motion.repeat}
+                  onChange={(e) => set({ repeat: e.target.checked })}
+                />
+                {t('Repeat on re-entry', 'Повторять при появлении')}
+              </label>
+            )}
+            {motion.trigger === 'manual' && (
+              <small>
+                {t(
+                  'Use Play animation on another layer to start it.',
+                  'В другом слое выберите действие «Запустить эффект».',
+                )}
+              </small>
+            )}
+            <TimeField
+              name={t('Duration', 'Длительность')}
+              value={motion.duration}
+              change={(duration) => set({ duration }, 'duration')}
+            />
+            <TimeField
+              name={t('Delay', 'Задержка')}
+              delay
+              value={motion.delay}
+              change={(delay) => set({ delay }, 'delay')}
+            />
+            <label className="eventLine">
+              <span>
+                <Timer />
+                {t('Easing', 'Темп')}
+              </span>
+              <select
+                aria-label={t('Easing', 'Темп')}
+                value={motion.easing}
+                onChange={(e) => set({ easing: e.target.value as Motion['easing'] })}
+              >
+                {timings.map((value, i) => (
+                  <option key={value} value={value}>
+                    {t(value, ['Плавно', 'Замедление', 'Ускорение', 'Разгон и спад', 'Равномерно'][i])}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="motionTrack" aria-hidden="true">
+              <span style={{ marginLeft: (100 * motion.delay) / (motion.delay + motion.duration) + '%' }} />
+            </div>
+            <Button className="primary" onClick={showMotion}>
+              <Play />
+              {t('Play effect', 'Показать эффект')}
+            </Button>
+            <small>
+              {t(
+                'Respects the visitor’s reduced motion setting.',
+                'Учитывает системную настройку уменьшения движения.',
+              )}
+            </small>
+          </>
+        )}
+      </Section>
+    </div>
+  );
+}

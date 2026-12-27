@@ -1,3 +1,4 @@
+import { bindInteractions } from '../../export/motion.js';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { Monitor, Smartphone, Tablet } from 'lucide-react';
 import { CanvasNode } from './CanvasNode';
@@ -18,7 +19,12 @@ function Artboard({ width, scale, passive = false }: { width: number; scale: num
     const obs = new ResizeObserver(() => height((paper as HTMLElement).offsetHeight));
     obs.observe(paper);
     return () => obs.disconnect();
-  }, [m.shown?.id]);
+  }, [m.shown?.id, m.preview]);
+  useLayoutEffect(() => {
+    if (!m.preview) return;
+    const root = ref.current!.querySelector('.paper')!;
+    return bindInteractions(root);
+  }, [m.preview, m.shown?.id]);
   const nodes = m.preview && m.shown ? pageNodes(m.project, m.shown) : m.nodes;
   return (
     <div className="board" style={{ width: width * scale }}>
@@ -34,7 +40,7 @@ function Artboard({ width, scale, passive = false }: { width: number; scale: num
       <div className="frame" ref={ref} style={{ height: size * scale }}>
         <div
           className="paper"
-          key={m.shown?.id}
+          key={(m.shown?.id ?? '') + (m.preview ? 'play' : 'edit')}
           style={{ width, minHeight: m.height, transform: 'scale(' + scale + ')' }}
           {...(m.preview || passive ? {} : dropZone(m))}
           onClick={() => !m.preview && m.select()}

@@ -1,6 +1,5 @@
-import { DesignKit } from './DesignKit';
 import { Assets } from './Assets';
-import { useState } from 'react';
+import { useState, lazy, Suspense } from 'react';
 import {
   Component,
   FoldVertical,
@@ -57,6 +56,8 @@ const icons = [
   AlignLeft,
   Image,
 ];
+const DesignKit = lazy(() => import('./DesignKit'));
+
 export function LeftSidebar() {
   const m = useEditor(),
     { t, panel, setPanel } = m;
@@ -114,7 +115,15 @@ export function LeftSidebar() {
         </Button>
       </div>
       {panel === 'kit' ? (
-        <DesignKit />
+        <Suspense
+          fallback={
+            <div className="hint" role="status">
+              {t('Loading…', 'Загрузка…')}
+            </div>
+          }
+        >
+          <DesignKit />
+        </Suspense>
       ) : panel === 'assets' ? (
         <Assets />
       ) : (

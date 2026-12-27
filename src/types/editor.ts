@@ -112,9 +112,25 @@ const binding = z.discriminatedUnion('kind', [
   }),
 ]);
 export type Binding = z.infer<typeof binding>;
+export const actionKinds = ['scroll', 'toggle', 'show', 'hide', 'animate'] as const;
+export const effects = ['fade', 'rise', 'drop', 'left', 'right', 'zoom', 'pulse'] as const;
+export const triggers = ['load', 'view', 'hover', 'click', 'manual'] as const;
+export const timings = ['ease', 'ease-out', 'ease-in', 'ease-in-out', 'linear'] as const;
+const motion = z.strictObject({
+  effect: z.enum(effects),
+  trigger: z.enum(triggers),
+  duration: z.int().min(50).max(10000),
+  delay: z.int().min(0).max(30000),
+  easing: z.enum(timings),
+  repeat: z.boolean().optional(),
+});
+export type Motion = z.infer<typeof motion>;
 const baseNode = z.strictObject({
   id,
   tag: z.enum(tags),
+  action: z.strictObject({ kind: z.enum(actionKinds), target: z.union([id, z.literal('')]) }).optional(),
+  startHidden: z.boolean().optional(),
+  motion: motion.optional(),
   componentId: id.optional(),
   partId: id.optional(),
   styleId: id.optional(),

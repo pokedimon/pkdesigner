@@ -1,7 +1,8 @@
 import { DataPanel } from '../backend/DataPanel';
-import { useRef, useState } from 'react';
+import { useRef, useState, lazy, Suspense } from 'react';
 import {
   Component,
+  Zap,
   Bold,
   Underline,
   Strikethrough,
@@ -28,6 +29,8 @@ import { locked } from '../../utils/treeUtils';
 import { resolve } from '../../utils/styles';
 import { StyleFields } from './StyleFields';
 
+const Interactions = lazy(() => import('./Interactions'));
+
 export function RightSidebar() {
   const m = useEditor(),
     { t, selected: n, tab } = m;
@@ -43,12 +46,29 @@ export function RightSidebar() {
                 : t('Design', 'Дизайн')}
           </Button>
         ))}
+        <Button
+          className={tab === 'events' ? 'under eventsTab' : 'eventsTab'}
+          title={t('Interactions', 'События')}
+          onClick={() => m.setTab('events')}
+        >
+          <Zap />
+        </Button>
       </div>
       <div className="sideBody" key={tab === 'page' ? m.page.id : n?.id}>
         {tab === 'page' ? (
           <PageSettings />
         ) : n ? (
-          tab === 'data' ? (
+          tab === 'events' ? (
+            <Suspense
+              fallback={
+                <div className="hint" role="status">
+                  {t('Loading…', 'Загрузка…')}
+                </div>
+              }
+            >
+              <Interactions />
+            </Suspense>
+          ) : tab === 'data' ? (
             <DataPanel />
           ) : (
             <Properties />

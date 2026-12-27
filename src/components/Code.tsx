@@ -116,7 +116,7 @@ export default function Code() {
             {t('Check before export', 'Проверьте перед экспортом')} · {issues.length}
           </summary>
           <div>
-            {issues.map(({ page: target, node, message, data }, i) => (
+            {issues.map(({ page: target, node, message, tab }, i) => (
               <Button
                 key={i}
                 onClick={() => {
@@ -124,7 +124,7 @@ export default function Code() {
                   editor.visit(target.id);
                   editor.select(node.id);
                   editor.setRight(true);
-                  if (data) editor.setTab('data');
+                  editor.setTab(tab);
                   editor.centerOn((v) => Math.abs(v) + 1);
                 }}
               >
