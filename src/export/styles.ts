@@ -1,3 +1,4 @@
+import { colorVariables } from '../utils/kit.ts';
 import { states, type ElementNode, type ElementStyles, type Project, type State } from '../types/editor.ts';
 import { localStyles, resolve } from '../utils/styles.ts';
 
@@ -71,6 +72,8 @@ export function stylesheet(project: Project, compact: boolean, asset: (url: stri
   }
   function finish(fonts: string) {
     const css = [fonts, ...reset];
+    const colors = Object.entries(colorVariables(project));
+    if (colors.length) css.push(':root {' + colors.map(([k, v]) => k + ':' + v + ';').join(space) + '}');
     for (const w of widths) {
       const lines = rules.get(w);
       if (!lines) continue;

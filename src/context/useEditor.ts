@@ -15,10 +15,12 @@ import {
 } from '../utils/treeUtils.ts';
 import { pageNodes, withTree, route, uniquePath, newPage } from '../utils/projects.ts';
 import { ELEMENT_PRESETS, createPreset } from '../utils/elementPresets.ts';
+import { instance, hasComponent } from '../utils/kit.ts';
+import { createSection, sectionNames } from '../utils/sections.ts';
 import { imageLayer, library } from '../utils/assets.ts';
 import { patch } from '../utils/styles.ts';
 export type Translate = (en: string, ru: string) => string;
-export type Panel = 'layers' | 'insert' | 'pages' | 'assets';
+export type Panel = 'layers' | 'insert' | 'pages' | 'assets' | 'kit';
 type Dialog =
   | 'commands'
   | 'code'
@@ -193,6 +195,13 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
     );
   }
   function insert(items: ElementNode[], target: Target, moving = false) {
+    if (target && items.some(hasComponent)) {
+      const path = pathTo(nodes, target.id);
+      if ((target.where === 'inside' ? path : path.slice(0, -1)).some((n) => n.componentId)) {
+        notify(t('Detach the outer component first', 'Сначала отвяжите внешний компонент'));
+        return;
+      }
+    }
     if (place(nodes, items, target, moving) === nodes) {
       notify(t('Cannot place elements here', 'Сюда нельзя вставить элементы'));
       return;
@@ -206,7 +215,13 @@ export function useModel(store: Store, t: Translate, notify: (message: string) =
   const after: Target = current.length ? { id: current[current.length - 1].id, where: 'after' } : null;
   const into: Target = selected && isContainer(selected) ? { id: selected.id, where: 'inside' } : after;
   function drop(payload: string, target: Target) {
-    if (payload.startsWith('asset:')) {
+    if (payload.startsWith('component:')) {
+      const item = project.kit?.find((v) => v.id === payload.slice(10));
+      if (item?.kind === 'component') insert([instance(item)], target);
+    } else if (payload.startsWith('section:')) {
+      const index = Number(payload.slice(8));
+      if (sectionNames[index]) insert([createSection(index, t)], target);
+    } else if (payload.startsWith('asset:')) {
       const asset = library(project).find((a) => a.id === payload.slice(6));
       if (asset) insert([imageLayer(asset)], target);
     } else if (payload.startsWith('add:')) {

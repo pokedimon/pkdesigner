@@ -248,6 +248,16 @@ function Actions({ palette = false }) {
     ['undo', 'Undo', 'Отмена', 'Ctrl+Z', m.store.undo],
     ['redo', 'Redo', 'Повтор', 'Ctrl+Y', m.store.redo],
     [
+      'kit',
+      'Design library',
+      'Библиотека',
+      '',
+      () => {
+        m.setLeft(true);
+        m.setPanel('kit');
+      },
+    ],
+    [
       'assets',
       'Assets',
       'Ресурсы',

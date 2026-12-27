@@ -1,3 +1,4 @@
+import { colorVariables } from '../utils/kit';
 import { version } from '../../package.json';
 import { useState, useRef } from 'react';
 import {
@@ -75,7 +76,11 @@ export function Dashboard({
     const home = p.pages.find((q) => q.id === p.home)!;
     return (
       <article className="projectCard" key={id}>
-        <div className="thumb" onClick={() => !trash && store.open(p)}>
+        <div
+          className="thumb"
+          style={colorVariables(p) as React.CSSProperties}
+          onClick={() => !trash && store.open(p)}
+        >
           <Thumbnail nodes={pageNodes(p, home)} />
         </div>
         <div className="line">

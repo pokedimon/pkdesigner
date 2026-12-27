@@ -1,6 +1,8 @@
+import { DesignKit } from './DesignKit';
 import { Assets } from './Assets';
 import { useState } from 'react';
 import {
+  Component,
   FoldVertical,
   UnfoldVertical,
   Images,
@@ -81,6 +83,16 @@ export function LeftSidebar() {
           </Button>
         ))}
         <Button
+          title={t('Design library', 'Библиотека')}
+          className={panel === 'kit' ? 'under' : ''}
+          onClick={() => {
+            setPanel(panel === 'kit' ? 'layers' : 'kit');
+            query('');
+          }}
+        >
+          <Component />
+        </Button>
+        <Button
           className={panel === 'assets' ? 'under' : ''}
           title={t('Assets', 'Ресурсы')}
           onClick={() => {
@@ -101,7 +113,9 @@ export function LeftSidebar() {
           {panel === 'insert' ? <ArrowLeft /> : <Plus />}
         </Button>
       </div>
-      {panel === 'assets' ? (
+      {panel === 'kit' ? (
+        <DesignKit />
+      ) : panel === 'assets' ? (
         <Assets />
       ) : (
         <div className="sideBody">
@@ -312,8 +326,9 @@ function Layer({
   const has = !!n.children?.length;
   const collapsed =
     !search && (fold ?? ((depth > 0 || n.tag === 'header' || n.tag === 'footer') && !path.includes(n)));
-  const Icon =
-    n.tag === 'img'
+  const Icon = n.componentId
+    ? Component
+    : n.tag === 'img'
       ? Image
       : n.tag === 'header'
         ? PanelTop

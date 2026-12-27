@@ -1,0 +1,142 @@
+.panel.left .tabs {
+  gap: 8px;
+  padding-inline: 10px;
+}
+.panel.left .tabs .btn {
+  flex-shrink: 0;
+}
+@container (max-width:265px) {
+  .panel.left .tabs .btn:nth-child(-n + 2) svg {
+    display: none;
+  }
+}
+@container (max-width:221px) {
+  .panel.left .tabs {
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .panel.left .tabs .btn {
+    font-size: 11px;
+  }
+}
+.designKit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 12px 30px;
+}
+.designKit > * {
+  flex-shrink: 0;
+}
+.designKit .segment {
+  width: 100%;
+  display: flex;
+}
+.designKit .segment .btn {
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 2px;
+  font-size: 11px;
+}
+.designKit .segment .chosen {
+  color: var(--blue);
+}
+.designKit .row {
+  gap: 3px;
+}
+.designKit .row .btn {
+  min-height: 25px;
+  padding: 4px 5px;
+}
+.designKit .row svg {
+  width: 14px;
+  height: 14px;
+}
+.designKit .row strong,
+.kitLink {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.designKit .row strong {
+  padding-inline: 3px;
+  font-size: 12px;
+}
+.designKit .row .spacer {
+  flex: 1;
+}
+.designKit .row .primary {
+  flex: 1;
+  font-size: 11px;
+  gap: 4px;
+}
+.designKit small {
+  line-height: 1.55;
+}
+.kitLink,
+.linkedItem {
+  background: var(--tint);
+  color: var(--blue);
+  border-radius: 8px;
+  padding: 9px;
+}
+.kitLink {
+  margin: 8px 12px;
+  max-width: calc(100% - 24px);
+}
+.linkedItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.kitEmpty {
+  padding: 15px 11px;
+  background: var(--soft);
+  border-radius: 8px;
+}
+.kitCard,
+.kitColor {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+.kitCard .thumb {
+  aspect-ratio: 2.2;
+  background: var(--soft);
+  cursor: grab;
+}
+.kitCard:hover {
+  border-color: var(--blue);
+}
+.kitCard .thumb .mini {
+  background: #e8e9ed;
+  display: grid;
+  place-items: center;
+  min-height: 655px;
+}
+.kitCard .mini > section {
+  width: 100%;
+}
+.kitCard > .row,
+.kitColor > .row {
+  padding: 5px;
+}
+.kitColor > .row + .row,
+.kitCard .thumb + .row {
+  border-top: 1px solid var(--line);
+}
+.kitColor input[type='color'] {
+  width: 27px;
+  height: 27px;
+  cursor: pointer;
+}
+.kitColor small {
+  font-variant-numeric: tabular-nums;
+  padding-left: 4px;
+}
+
+.kitCard .thumb.contrast .mini {
+  background: #394257;
+}

@@ -115,6 +115,9 @@ export type Binding = z.infer<typeof binding>;
 const baseNode = z.strictObject({
   id,
   tag: z.enum(tags),
+  componentId: id.optional(),
+  partId: id.optional(),
+  styleId: id.optional(),
   binding: binding.optional(),
   name: z.string(),
   textContent: z.string().optional(),
@@ -143,6 +146,17 @@ const page = z.strictObject({
   nodes: z.array(node),
 });
 export type Page = z.infer<typeof page>;
+const named = { id, name: z.string().trim().min(1) };
+const kitItem = z.discriminatedUnion('kind', [
+  z.strictObject({
+    ...named,
+    kind: z.literal('component'),
+    root: node.refine((n) => !['header', 'footer'].includes(n.tag)),
+  }),
+  z.strictObject({ ...named, kind: z.literal('style'), styles, variants: baseNode.shape.variants }),
+  z.strictObject({ ...named, kind: z.literal('color'), value: z.string().regex(/^#[0-9a-f]{6}$/i) }),
+]);
+export type KitItem = z.infer<typeof kitItem>;
 const asset = z.strictObject({ id, name: z.string(), src: url });
 export type Asset = z.infer<typeof asset>;
 export const projectSchema = z
@@ -156,6 +170,7 @@ export const projectSchema = z
     footer: z.array(node),
     widths: z.array(z.int().min(240).max(3840)).min(1),
     assets: z.array(asset).optional(),
+    kit: z.array(kitItem).optional(),
     googleFonts: z.array(z.string().regex(/^[\w -]+$/)).optional(),
     fonts: z.array(
       z.object({
@@ -169,6 +184,8 @@ export const projectSchema = z
     const ids = (nodes: ElementNode[]): string[] => nodes.flatMap((n) => [n.id, ...ids(n.children ?? [])]);
     return (
       p.pages.some((q) => q.id === p.home && q.path != '/404') &&
+      unique((p.kit ?? []).map((item) => item.id)) &&
+      (p.kit ?? []).every((item) => item.kind !== 'component' || unique(ids([item.root]))) &&
       unique((p.assets ?? []).map((a) => a.id)) &&
       unique(p.pages.map((q) => q.path)) &&
       unique(p.pages.map((q) => q.id)) &&

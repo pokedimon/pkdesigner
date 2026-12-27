@@ -1,6 +1,16 @@
 import { DataPanel } from '../backend/DataPanel';
 import { useRef, useState } from 'react';
-import { Bold, Underline, Strikethrough, RemoveFormatting, House, Trash2, EyeOff, Eye } from 'lucide-react';
+import {
+  Component,
+  Bold,
+  Underline,
+  Strikethrough,
+  RemoveFormatting,
+  House,
+  Trash2,
+  EyeOff,
+  Eye,
+} from 'lucide-react';
 import { useEditor } from '../../context/useEditor';
 import {
   url,
@@ -148,6 +158,19 @@ function Properties() {
           </select>
         </div>
       </div>
+      {(n.componentId || n.styleId) && (
+        <Button
+          className="kitLink"
+          onClick={() => {
+            m.setLeft(true);
+            m.setPanel('kit');
+          }}
+        >
+          <Component />
+          {project.kit?.find((v) => v.id === (n.componentId ?? n.styleId))?.name ??
+            t('Library', 'Библиотека')}
+        </Button>
+      )}
       <Section name={t('Content', 'Содержимое')} open>
         {isText(n) && (
           <>

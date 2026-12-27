@@ -1,3 +1,4 @@
+import { colorVariables } from './utils/kit';
 import { version } from '../package.json';
 import { Backend } from './components/backend/Backend';
 import { useEffect, useState, useRef, type ReactNode } from 'react';
@@ -95,7 +96,7 @@ function Editor({
       {backend ? (
         <Backend close={() => openBackend(false)} />
       ) : (
-        <div className="app">
+        <div className="app" style={colorVariables(m.project) as React.CSSProperties}>
           <Header settings={settings} openBackend={() => openBackend(true)} />
           <div className="work">
             {!m.preview && m.left && (
