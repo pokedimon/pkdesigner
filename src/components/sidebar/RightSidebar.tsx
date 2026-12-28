@@ -1,4 +1,3 @@
-import { DataPanel } from '../backend/DataPanel';
 import { useRef, useState, lazy, Suspense } from 'react';
 import {
   Component,
@@ -29,6 +28,7 @@ import { locked } from '../../utils/treeUtils';
 import { resolve } from '../../utils/styles';
 import { StyleFields } from './StyleFields';
 
+const DataPanel = lazy(() => import('../backend/DataPanel'));
 const Interactions = lazy(() => import('./Interactions'));
 
 export function RightSidebar() {
@@ -58,7 +58,7 @@ export function RightSidebar() {
         {tab === 'page' ? (
           <PageSettings />
         ) : n ? (
-          tab === 'events' ? (
+          tab === 'events' || tab === 'data' ? (
             <Suspense
               fallback={
                 <div className="hint" role="status">
@@ -66,10 +66,8 @@ export function RightSidebar() {
                 </div>
               }
             >
-              <Interactions />
+              {tab === 'events' ? <Interactions /> : <DataPanel />}
             </Suspense>
-          ) : tab === 'data' ? (
-            <DataPanel />
           ) : (
             <Properties />
           )

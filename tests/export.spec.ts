@@ -66,10 +66,18 @@ test('download, build and run both site formats against the public Flask API', a
   const headers = { Authorization: 'Bearer ' + key };
   const schema = await request.post(api + '/tables', {
     headers,
-    data: { name: 'cities', fields: [{ name: 'name', type: 'text', required: true }] },
+    data: {
+      name: 'cities',
+      fields: [
+        { name: 'name', type: 'text', required: true },
+        { name: 'region', type: 'text', default: 'Япония & More' },
+      ],
+    },
   });
   expect(schema.ok()).toBeTruthy();
   await request.patch(api + '/tables/cities', { headers, data: { readable: true, writable: true } });
+  await request.post(api + '/data/cities', { data: { name: 'Oslo', region: 'Norway' } });
+  await request.post(api + '/data/cities', { data: { name: 'Nara' } });
   await request.post(api + '/data/cities', { data: { name: 'Kyoto' } });
   const p = starter(),
     nodes = p.pages[0].nodes;
@@ -89,6 +97,34 @@ test('download, build and run both site formats against the public Flask API', a
       { tag: 'button', id: 'send', name: 'send', styles: {}, attributes: {}, textContent: 'Submit' },
     ],
   };
+  nodes.push({
+    tag: 'div',
+    id: 'catalog',
+    styles: {},
+    attributes: {},
+    name: 'Catalog',
+    binding: {
+      kind: 'list',
+      table: 'cities',
+      limit: 1,
+      sort: 'id',
+      order: 'desc',
+      filter: { field: 'region', value: 'Япония & More' },
+      searchable: true,
+      sortable: true,
+      paginate: true,
+    },
+    children: [
+      {
+        tag: 'p',
+        id: 'city_label',
+        name: 'City',
+        styles: {},
+        attributes: {},
+        binding: { kind: 'field', field: 'name' },
+      },
+    ],
+  });
   const [badge, , description] = nodes[0].children!;
   badge.action = { kind: 'toggle', target: description.id };
   badge.motion = { effect: 'pulse', trigger: 'click', duration: 2000, easing: 'ease-out', delay: 0 };
@@ -170,9 +206,25 @@ test('download, build and run both site formats against the public Flask API', a
       .toBe(2200);
     await control.press('Enter');
     await expect(details).toBeHidden();
+    const catalog = page.locator('.pk-catalog');
+    const pager = page.locator('.pk-list-pages');
+    await expect(catalog).toHaveText(initial);
+    await pager.getByText('Next').click();
+    await expect(catalog).toHaveText(format === 'html' ? 'Nara' : 'Kyoto');
+    await page.getByLabel('Sort by id').selectOption('asc');
+    await expect(catalog).toHaveText('Nara');
+    const search = page.getByLabel('Search records');
+    await search.fill('Oslo');
+    await expect(page.getByText('No records', { exact: true })).toBeVisible();
+    await search.fill('kYo');
+    await expect(catalog).toHaveText('Kyoto');
+    await search.fill('');
+    await page.getByLabel('Sort by id').selectOption('desc');
+    await expect(catalog).toHaveText(initial);
     await page.getByLabel('name', { exact: true }).fill(next);
     await page.getByText('Submit', { exact: true }).click();
     await expect(page.locator('h1')).toHaveText(next);
+    await expect(catalog).toHaveText(next);
     await page.getByText('Explore destinations').click();
     await expect(page).toHaveTitle('Destinations');
     await expect(page.locator('article')).toHaveCount(3);

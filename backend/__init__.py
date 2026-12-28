@@ -10,7 +10,7 @@ from flask import Flask, abort, request
 from werkzeug.exceptions import BadRequest, HTTPException, NotFound
 from .database import SCHEMA, close_db, create_storage, db, decode, migrate
 from .published import mount_export
-from .schema import identifier, validate_fields, validate_row
+from .schema import field_value, identifier, validate_fields, validate_row
 
 
 def payload(allowed=None):
@@ -77,14 +77,35 @@ def list_rows(storage, fields):
     limit, offset = page_args()
     sort = request.args.get("sort", "id")
     order = request.args.get("order", "desc")
-    columns = ["id"] + [f["name"] for f in fields]
+    columns = {f["name"]: f for f in fields}
+    columns["id"] = {"name": "id", "type": "integer", "required": True}
     if sort not in columns or order not in ("asc", "desc"):
         raise BadRequest("Invalid sort column or order")
-    where, params = "", []
+    clauses, params = [], []
+    if "filter" in request.args or "eq" in request.args:
+        name, raw = request.args.get("filter"), request.args.get("eq")
+        if name not in columns or raw is None:
+            raise BadRequest("Expected a filter column and an equality value")
+        field = columns[name]
+        try:
+            if field["type"] == "boolean":
+                value = {"true": True, "false": False}[raw]
+            elif field["type"] == "integer":
+                value = int(raw)
+            elif field["type"] == "number":
+                value = float(raw)
+            else:
+                value = raw
+        except (KeyError, ValueError):
+            raise BadRequest("Invalid filter value") from None
+        clauses.append(f'"{name}" = ?')
+        params.append(field_value(field, value))
     term = request.args.get("q", "").strip()
     if term:
-        where = " WHERE " + " OR ".join(f'instr(lower("{k}"),lower(?))' for k in columns)
-        params = [term] * len(columns)
+        search = " OR ".join(f'instr(casefold(CAST("{k}" AS TEXT)), ?)' for k in columns)
+        clauses.append(f"({search})")
+        params.extend([term.casefold()] * len(columns))
+    where = " WHERE " + " AND ".join(clauses) if clauses else ""
     source = f'FROM "{storage}"{where}'
     total = db().execute(f'SELECT count(*) {source}', params).fetchone()[0]
     rows = db().execute(f'SELECT * {source} ORDER BY "{sort}" {order}, id LIMIT ? OFFSET ?',

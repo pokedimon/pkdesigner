@@ -2,6 +2,9 @@
 const russian = () => typeof document !== 'undefined' && document.documentElement.lang === 'ru';
 
 const messages = new Map([
+  ['Expected a filter column and an equality value', 'Проверьте колонку и значение фильтра'],
+  ['Invalid filter value', 'Проверьте значение фильтра'],
+  ['Invalid sort column or order', 'Проверьте колонку и направление сортировки'],
   ['Backend disconnected', 'Бэкенд отключён'],
   ['Flask API unavailable', 'Сервер Flask недоступен'],
   ['Site API is paused', 'API сайта приостановлен'],
@@ -60,9 +63,132 @@ async function visit(site, table, suffix, options) {
   return data;
 }
 
-export async function readRows(site, table, query, signal) {
-  const result = await visit(site, table, query, { signal });
-  return query.startsWith('/') ? [result] : result.items;
+// The same controls and request lifecycle are used by preview, HTML and React.
+export function watchRows({ site, table, query, controls, toolbar, pager, render, fail }) {
+  const language = russian();
+  const labels = (en, ru) => (language ? ru : en);
+  const options = new Set(controls.split(' '));
+  const single = query.startsWith('/');
+  const params = new URLSearchParams(single ? '' : query);
+  const limit = Number(params.get('limit')) || 1;
+  let page = 0,
+    request,
+    timer,
+    previous,
+    next,
+    status;
+  function button(label, change) {
+    const element = document.createElement('button');
+    element.type = 'button';
+    element.textContent = label;
+    element.onclick = change;
+    return element;
+  }
+  function restart() {
+    page = 0;
+    load();
+  }
+  if (options.has('search')) {
+    const search = document.createElement('input');
+    search.type = 'search';
+    search.maxLength = 200;
+    search.placeholder = labels('Search records', 'Поиск по записям');
+    search.setAttribute('aria-label', search.placeholder);
+    search.oninput = () => {
+      clearTimeout(timer);
+      request?.abort();
+      if (status) previous.disabled = next.disabled = true;
+      const value = search.value.trim();
+      if (value) params.set('q', value);
+      else params.delete('q');
+      timer = setTimeout(restart, 250);
+    };
+    search.onkeydown = (event) => {
+      if (event.key === 'Enter' && !event.isComposing) {
+        event.preventDefault();
+        restart();
+      }
+    };
+    toolbar.append(search);
+  }
+  if (options.has('order')) {
+    const select = document.createElement('select');
+    const column = params.get('sort') || 'id';
+    select.setAttribute('aria-label', labels('Sort by ', 'Сортировать по ') + column);
+    for (const [value, name] of [
+      ['asc', labels('Ascending', 'По возрастанию')],
+      ['desc', labels('Descending', 'По убыванию')],
+    ]) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = column + ' · ' + name;
+      select.append(option);
+    }
+    select.value = params.get('order') || 'desc';
+    select.onchange = () => {
+      params.set('order', select.value);
+      restart();
+    };
+    toolbar.append(select);
+  }
+  if (options.has('page')) {
+    previous = button(labels('Previous', 'Назад'), () => {
+      page--;
+      load();
+    });
+    next = button(labels('Next', 'Далее'), () => {
+      page++;
+      load();
+    });
+    status = document.createElement('span');
+    status.setAttribute('aria-live', 'polite');
+    pager.append(previous, status, next);
+    pager.hidden = true;
+  }
+  async function load() {
+    clearTimeout(timer);
+    request?.abort();
+    request = new AbortController();
+    const { signal } = request;
+    if (status) {
+      previous.disabled = next.disabled = true;
+      if (page) params.set('offset', String(page * limit));
+      else params.delete('offset');
+    }
+    try {
+      const result = await visit(site, table, single ? query : '?' + params.toString(), { signal });
+      if (signal.aborted) return;
+      if (status) {
+        const pages = Math.ceil(result.total / limit);
+        // A deletion on another device can remove the last page.
+        if (page && page >= pages) {
+          page = Math.max(0, pages - 1);
+          return load();
+        }
+        pager.hidden = !pages;
+        previous.disabled = !page;
+        next.disabled = page + 1 >= pages;
+        status.textContent = labels('Page ', 'Страница ') + (page + 1) + ' / ' + pages + ' · ' + result.total;
+      }
+      render(single ? [result] : result.items);
+    } catch (error) {
+      if (signal.aborted) return;
+      if (status) pager.hidden = true;
+      fail(error.message);
+    }
+  }
+  function refresh(e) {
+    if (e.detail === table) restart();
+  }
+  load();
+  window.addEventListener('pk:submitted', refresh);
+  return () => {
+    clearTimeout(timer);
+    request.abort();
+    window.removeEventListener('pk:submitted', refresh);
+    toolbar?.replaceChildren();
+    pager?.replaceChildren();
+  };
 }
 
 export async function sendForm(site, table, form) {

@@ -64,6 +64,8 @@ export function checkSite(
       report('Choose a page or URL', 'Укажите страницу или URL');
     if (tag === 'img' && !a.src && b?.kind !== 'field' && b?.kind !== 'record')
       report('Missing image', 'Укажите источник изображения');
+    if (b?.kind === 'list' && b.filter && !b.filter.value.trim())
+      report('Enter a filter value', 'Укажите значение фильтра', 'data');
     if (parent && b && 'table' in b)
       report('Nested data source is ignored', 'Вложенная привязка будет пропущена', 'data');
     if (b?.kind === 'field' || b?.kind === 'input') {

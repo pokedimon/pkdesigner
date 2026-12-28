@@ -9,6 +9,7 @@ const source = (name) => readFileSync(new URL('../src/export/' + name, import.me
 const sources = {
   visitor: source('visitor.js'),
   motion: source('motion.js'),
+  listCSS: source('lists.css'),
   staticJS: source('static.js'),
   bindings: source('Bindings.tsx'),
   fonts: '',
@@ -98,4 +99,45 @@ test('export checks locate stale links and incomplete bindings without repeating
   );
   form.isHidden = true;
   assert.equal(check().length, 1);
+});
+
+import { listSource } from '../src/utils/listSource.ts';
+import { projectSchema } from '../src/types/editor.ts';
+
+test('catalog options validate, encode literal filters and keep older bindings compatible', () => {
+  const p = starter(),
+    home = p.pages[0],
+    hero = home.nodes[0];
+  const b = { kind: 'list', table: 'places', limit: 5 };
+  hero.binding = b;
+  hero.children[0].binding = { kind: 'field', field: 'city' };
+  assert.deepEqual(listSource(b), { query: '?limit=5', controls: '' });
+  assert.ok(projectSchema.safeParse(p).success);
+  const value = 'Москва & "A" #1? <west>';
+  Object.assign(b, {
+    filter: { field: 'region', value },
+    order: 'asc',
+    sort: 'city',
+    paginate: true,
+    searchable: true,
+  });
+  assert.ok(projectSchema.safeParse(p).success);
+  const { query, controls } = listSource(b);
+  assert.equal(controls, 'search page');
+  assert.equal(new URLSearchParams(query).get('eq'), value);
+  const { files } = generate(p, html, sources);
+  assert.match(files['site.css'], /\.pk-list-pages/);
+  assert.doesNotMatch(files['index.html'], /<west>/);
+  assert.match(files['index.html'], /limit=5&amp;sort=city&amp;order=asc/);
+  b.filter.value = '';
+  assert.equal(checkSite(p, home, hero, (en) => en)[0].tab, 'data');
+  for (const change of [
+    { order: 'bad' },
+    { sort: 'bad field' },
+    { filter: { field: 'name', value: 'x'.repeat(513) } },
+    { paginate: 1 },
+  ]) {
+    hero.binding = { ...b, ...change };
+    assert.equal(projectSchema.safeParse(p).success, false);
+  }
 });

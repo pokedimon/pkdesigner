@@ -95,3 +95,62 @@ test('bind heading, repeating list and form to the visitor API', async ({ page: 
   await expect(p.locator('.dataGrid')).toContainText('Berlin');
   await expect(p.locator('.dataGrid')).toContainText('18.25');
 });
+
+test('configure a filtered catalog and search, sort and page through it in preview', async ({ page: p }) => {
+  p.on('dialog', (d) => d.accept());
+  p.on('pageerror', (err) => {
+    throw err;
+  });
+  await createTable(p);
+  for (const [city, price] of [
+    ['Вологда', '15.75'],
+    ['Рим', '20'],
+  ]) {
+    await p.getByText('New record').click();
+    await p.getByLabel('city', { exact: true }).fill(city);
+    await p.getByLabel('price', { exact: true }).fill(price);
+    await p.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(p.locator('.dataGrid')).toContainText(city);
+  }
+  await p.getByText('API', { exact: true }).click();
+  await p.getByLabel(/GET ·/).click();
+  await expect(p.getByLabel(/GET ·/)).toBeChecked();
+  await p.getByText('Editor', { exact: true }).click();
+  await p.getByTitle('Insert elements').click();
+  await p.getByText('Body', { exact: true }).click();
+  await p.locator('.library').getByText('Container', { exact: true }).click();
+  await p.getByText('Data', { exact: true }).click();
+  await p.getByText('Bind list', { exact: true }).click();
+  await p.getByLabel('Sort column').selectOption('city');
+  await p.getByLabel('Sort order').selectOption('asc');
+  await p.getByLabel('Filter column').selectOption('price');
+  await p.getByLabel('Equals').fill('15.75');
+  for (const label of ['Search records', 'Change sort direction', 'Pagination'])
+    await p.getByLabel(label).check();
+  await p.getByLabel('Records per page').fill('1');
+  await p.getByLabel('Records per page').press('Enter');
+  await expect(p.locator('.save')).toHaveText('Saved');
+  await p.reload();
+  await p.getByTitle('Language').click();
+  await p.getByTitle('Предпросмотр', { exact: true }).click();
+  const content = p.locator('.paper');
+  const pages = content.locator('.pk-list-pages');
+  await expect(pages).toContainText('Страница 1 / 2 · 2');
+  await expect(content).toContainText('Paris');
+  await pages.getByText('Далее').click();
+  await expect(content).toContainText('Вологда');
+  await expect(pages.getByText('Далее')).toBeDisabled();
+  await content.getByLabel('Сортировать по city').selectOption('desc');
+  await expect(pages).toContainText('Страница 1 / 2 · 2');
+  await expect(content).toContainText('Вологда');
+  const search = content.getByLabel('Поиск по записям');
+  await search.fill('вОЛОГ');
+  await expect(pages).toContainText('Страница 1 / 1 · 1');
+  await search.fill('Рим');
+  await search.press('Enter');
+  await expect(content).toContainText('Нет записей');
+  await expect(pages).toBeHidden();
+  await search.fill('');
+  await expect(pages).toContainText('Страница 1 / 2 · 2');
+  await expect(content).not.toContainText('Рим');
+});

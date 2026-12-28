@@ -1,3 +1,4 @@
+import { ListSettings } from './ListSettings';
 import { useEffect, useState } from 'react';
 import { Database, Link2Off } from 'lucide-react';
 import { useEditor } from '../../context/useEditor';
@@ -26,7 +27,7 @@ function template(table: Table, form: boolean, submit: string): ElementNode[] {
   if (form) fields.push({ ...ELEMENT_PRESETS[8].createNode(), textContent: submit });
   return fields;
 }
-export function DataPanel() {
+export default function DataPanel() {
   const m = useEditor(),
     n = m.selected!,
     t = m.t,
@@ -145,21 +146,8 @@ export function DataPanel() {
                       </option>
                       <option value="form">{t('Submit a form', 'Отправлять форму')}</option>
                     </select>
-                    {b?.kind === 'list' && mode === 'list' && (
-                      <label>
-                        {t('Record limit', 'Лимит записей')}
-                        <input
-                          type="number"
-                          min={1}
-                          max={100}
-                          defaultValue={b.limit}
-                          onBlur={(e) => {
-                            const limit = Math.min(100, Math.max(1, Math.floor(+e.target.value)));
-                            e.target.value = String(limit);
-                            bind({ ...b, limit });
-                          }}
-                        />
-                      </label>
+                    {b?.kind === 'list' && mode === 'list' && b.table === table.name && (
+                      <ListSettings binding={b} table={table} />
                     )}
                     <small>
                       {!n.children?.length

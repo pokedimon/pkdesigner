@@ -101,7 +101,17 @@ const binding = z.discriminatedUnion('kind', [
     field: column,
     id: z.int().positive().optional(),
   }),
-  z.strictObject({ kind: z.literal('list'), table: column, limit: z.int().min(1).max(100) }),
+  z.strictObject({
+    kind: z.literal('list'),
+    table: column,
+    limit: z.int().min(1).max(100),
+    sort: column.optional(),
+    order: z.enum(['asc', 'desc']).optional(),
+    filter: z.strictObject({ field: column, value: z.string().max(512) }).optional(),
+    searchable: z.boolean().optional(),
+    sortable: z.boolean().optional(),
+    paginate: z.boolean().optional(),
+  }),
   z.strictObject({ kind: z.literal('field'), field: column }),
   z.strictObject({ kind: z.literal('form'), table: column }),
   z.strictObject({

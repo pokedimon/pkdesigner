@@ -77,6 +77,26 @@ class SiteTest(unittest.TestCase):
         self.send("PATCH", self.site, 200, {"enabled": True})
         self.send("GET", self.path, 200, public=True)
 
+    def test_public_list_filter_unicode_search_and_pages(self):
+        for i, title in enumerate(["Озеро Синее", "ОЗЕРО", "Озеро Белое", "Река"]):
+            self.send("POST", self.path, 201, dict(ITEM, title=title, sku=i, available=i != 1))
+        url = self.path + "?filter=available&eq=true&q=озЕро&sort=sku&order=asc&limit=1"
+        self.send("GET", url, 403, public=True)
+        self.send("PATCH", self.schema, 200, {"readable": True})
+        for offset, title in enumerate(["Озеро Синее", "Озеро Белое"]):
+            result = self.send("GET", url + f"&offset={offset}", 200, public=True)
+            self.assertEqual(result["total"], 2)
+            self.assertEqual([x["title"] for x in result["items"]], [title])
+        for column, value, total in [("sku", "2", 1), ("price", "25.50", 4), ("id", "2", 1),
+                                     ("title", "ОЗЕРО", 1), ("available", "false", 1)]:
+            data = self.send("GET", self.path + f"?filter={column}&eq={value}", 200, public=True)
+            self.assertEqual(data["total"], total)
+
+    def test_invalid_filter(self):
+        for query in ["filter=title", "eq=1", "filter=unknown&eq=0", "filter=available&eq=not_bool",
+                      "filter=sku&eq=3.5", "filter=price&eq=NaN", "filter=id&eq=999999999999999999999"]:
+            self.send("GET", self.path + "?" + query, 400)
+
     def test_validation(self):
         for bad in [dict(price=True), dict(available=0), dict(sku=1.5),
                     dict(price=None), dict(id=45), dict(title="   ")]:

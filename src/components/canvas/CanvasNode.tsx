@@ -1,3 +1,4 @@
+import { listSource } from '../../utils/listSource';
 import { interactionAttrs } from '../../utils/interactions';
 import { LiveData, LiveForm } from '../../export/Bindings';
 import { imageSource } from '../../export/visitor.js';
@@ -60,9 +61,8 @@ export function CanvasNode(props: NodeProps) {
   if (preview && b && !props.form && !props.record) {
     const site = connection(project.id)?.id;
     if (b.kind === 'list' || b.kind === 'record') {
-      const query = b.kind === 'record' && b.id ? '/' + b.id : '?limit=' + (b.kind === 'list' ? b.limit : 1);
       return (
-        <LiveData site={site} table={b.table} query={query}>
+        <LiveData site={site} table={b.table} {...listSource(b)}>
           {(row) => <RenderedNode key={row.id} {...props} record={row} />}
         </LiveData>
       );

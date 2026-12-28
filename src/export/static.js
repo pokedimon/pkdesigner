@@ -1,5 +1,5 @@
 // Runs in the exported HTML site, including when opened from a local folder.
-import { imageSource, readRows, sendForm } from './visitor.js';
+import { imageSource, watchRows, sendForm } from './visitor.js';
 
 const site = document.body.dataset.site;
 const ru = document.documentElement.lang === 'ru';
@@ -7,14 +7,15 @@ const ru = document.documentElement.lang === 'ru';
 for (const template of document.querySelectorAll('template[data-table]')) {
   const { table, query } = template.dataset;
   const output = template.nextElementSibling;
-  let controller;
-  async function load() {
-    controller?.abort();
-    controller = new AbortController();
-    const { signal } = controller;
-    try {
-      const rows = await readRows(site, table, query, signal);
-      if (signal.aborted) return;
+  const controls = template.dataset.controls || '';
+  watchRows({
+    site,
+    table,
+    query,
+    controls,
+    toolbar: template.previousElementSibling,
+    pager: output.nextElementSibling,
+    render(rows) {
       const list = document.createDocumentFragment();
       for (const row of rows) {
         const item = template.content.cloneNode(true);
@@ -29,13 +30,10 @@ for (const template of document.querySelectorAll('template[data-table]')) {
         list.append(item);
       }
       output.replaceChildren(rows.length ? list : ru ? 'Нет записей' : 'No records');
-    } catch (error) {
-      if (!signal.aborted) output.textContent = error.message;
-    }
-  }
-  load();
-  window.addEventListener('pk:submitted', (e) => {
-    if (e.detail === table) load();
+    },
+    fail(message) {
+      output.textContent = message;
+    },
   });
 }
 

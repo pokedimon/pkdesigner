@@ -1,3 +1,4 @@
+import { listSource } from '../utils/listSource.ts';
 import { actionsOf, interactionAttrs } from '../utils/interactions.ts';
 import { isContainer, isText, type Project, type Page, type ElementNode } from '../types/editor.ts';
 import { pageNodes } from '../utils/projects.ts';
@@ -14,6 +15,7 @@ export type Sources = {
   visitor: string;
   motion: string;
   staticJS: string;
+  listCSS: string;
   bindings: string;
   fonts: string;
 };
@@ -43,6 +45,7 @@ export function generate(p: Project, options: Options, sources: Sources) {
   const indent = (level: number) => (compact ? '' : '  '.repeat(level));
   const text = (value: string) => (react ? '{' + JSON.stringify(value) + '}' : escape(value));
   let live = false,
+    lists = false,
     interactive = false;
   function asset(src: string) {
     // Don't request arbitrary user-controlled paths when assembling an archive.
@@ -102,13 +105,18 @@ export function generate(p: Project, options: Options, sources: Sources) {
             : `${pad}<form data-table="${b.table}">${nl}${body}${nl}${pad}  <span role="status"></span>${nl}${pad}</form>`;
         }
         if (b.kind === 'list' || b.kind === 'record') {
-          const query =
-            b.kind === 'record' && b.id ? '/' + b.id : '?limit=' + (b.kind === 'list' ? b.limit : 1);
+          const { query, controls } = listSource(b);
+          if (controls) lists = true;
           bindings.add('LiveData');
           const body = render(n, depth + 1, 'record');
-          return react
-            ? `${pad}<LiveData ${source} query="${query}">{(row) => (${nl}${body}${nl}${pad})}</LiveData>`
-            : `${pad}<template data-table="${b.table}" data-query="${query}">${nl}${body}${nl}${pad}</template><span data-results aria-live="polite">${lang === 'ru' ? 'Загрузка…' : 'Loading…'}</span>`;
+          if (react)
+            return `${pad}<LiveData ${source} query={${JSON.stringify(query)}} controls="${controls}">{(row) => (${nl}${body}${nl}${pad})}</LiveData>`;
+          const tools =
+            controls.includes('search') || controls.includes('order')
+              ? '<div class="pk-list-tools"></div>'
+              : '';
+          const pager = controls.includes('page') ? '<div class="pk-list-pages"></div>' : '';
+          return `${pad}${tools}<template data-table="${b.table}" data-query="${escape(query)}" data-controls="${controls}">${nl}${body}${nl}${pad}</template><span data-results aria-live="polite">${lang === 'ru' ? 'Загрузка…' : 'Loading…'}</span>${pager}`;
         }
       }
       const attrs: string[] = [];
@@ -262,6 +270,7 @@ export function generate(p: Project, options: Options, sources: Sources) {
     (f) => `@font-face { font-family: "${f.family}"; src: url("${asset(f.src)}"); font-display: swap; }`,
   );
   files[prefix + 'site.css'] = css.finish([sources.fonts, ...fonts].join(nl));
+  if (lists) files[prefix + 'site.css'] += '\n' + sources.listCSS;
   if (interactive)
     files[prefix + 'site.css'] +=
       '\n[data-pk-hidden]{display:none!important}[data-pk-action]{cursor:pointer}@media(prefers-reduced-motion:no-preference){[data-pk-wait]{opacity:0!important}}';

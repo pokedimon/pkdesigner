@@ -1,0 +1,44 @@
+.listSettings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+.listSettings strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding-top: 12px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line);
+}
+.listSettings strong svg {
+  width: 15px;
+  height: 15px;
+  color: var(--blue);
+}
+.listSort {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 8px;
+}
+.listSettings .listLimit {
+  display: grid;
+  grid-template-columns: 1fr 76px;
+  align-items: center;
+  gap: 6px;
+}
+.listSettings label.row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  white-space: normal;
+  cursor: pointer;
+}
+.listSettings input[type='checkbox'] {
+  accent-color: var(--blue);
+}
+.listSettings input,
+.listSettings select {
+  min-width: 0;
+}

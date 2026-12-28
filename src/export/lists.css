@@ -1,0 +1,66 @@
+.pk-list-tools,
+.pk-list-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  grid-column: 1/-1;
+  max-width: 100%;
+  min-width: 0;
+  padding: 12px 0;
+  font:
+    500 14px/1.4 'Inter Variable',
+    sans-serif;
+  letter-spacing: normal;
+}
+.pk-list-tools:empty,
+.pk-list-pages:empty,
+.pk-list-pages[hidden] {
+  display: none;
+}
+.pk-list-tools input,
+.pk-list-tools select,
+.pk-list-pages button {
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 9px;
+  border: 1px solid #cdd1dc;
+  color: #23283b;
+  background: #fff;
+  padding: 9px 13px;
+  font: inherit;
+  min-height: 40px;
+  color-scheme: light;
+}
+.pk-list-tools input {
+  flex: 1 1 190px;
+}
+.pk-list-tools input::placeholder {
+  color: #687088;
+}
+.pk-list-tools select {
+  cursor: pointer;
+  appearance: auto;
+}
+.pk-list-pages {
+  justify-content: center;
+  gap: 12px;
+}
+.pk-list-pages button:not(:disabled):hover {
+  background: #eef1ff;
+  border-color: #6375da;
+}
+.pk-list-pages button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pk-list-tools :focus-visible,
+.pk-list-pages :focus-visible {
+  outline: 2px solid #4355ee;
+  outline-offset: 2px;
+}
+.pk-list-pages span {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}

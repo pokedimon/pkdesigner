@@ -23,6 +23,9 @@ def db():
     if "db" not in g:
         conn = sqlite3.connect(current_app.config["DATABASE"])
         conn.row_factory = sqlite3.Row
+        # SQLite lower() only folds ASCII by default.
+        conn.create_function("casefold", 1, lambda v: v.casefold() if v is not None else None,
+                             deterministic=True)
         conn.execute("PRAGMA foreign_keys=ON")
         g.db = conn
     return g.db
