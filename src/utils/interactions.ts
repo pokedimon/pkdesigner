@@ -1,23 +1,37 @@
-import type { ElementNode } from '../types/editor.ts';
+import type { ElementNode, Step, Motion } from '../types/editor.ts';
+
+// Preserve the single-action project format when there is no sequence.
+export function actionsOf(n: ElementNode): Step[] {
+  if (!n.action) return [];
+  const { steps = [], ...first } = n.action;
+  return [first, ...steps];
+}
+export function sequence([first, ...steps]: Step[]): ElementNode['action'] {
+  return steps.length ? { ...first, steps } : first;
+}
+export function motionsOf(n: ElementNode): Motion[] {
+  if (!n.motion) return [];
+  const { extra = [], ...first } = n.motion;
+  return [first, ...extra];
+}
+export function animations([first, ...extra]: Motion[]): ElementNode['motion'] {
+  return extra.length ? { ...first, extra } : first;
+}
 
 export function interactionAttrs(n: ElementNode, includeId = true): Record<string, string> {
   const attrs: Record<string, string> = {};
   if (includeId) attrs['data-pk-id'] = n.id;
   if (n.startHidden) attrs['data-pk-hidden'] = '';
   if (n.motion) {
-    const { trigger, effect, duration, delay, easing, repeat } = n.motion;
-    Object.assign(attrs, {
-      'data-pk-trigger': trigger,
-      'data-pk-effect': effect,
-      'data-pk-duration': String(duration),
-      'data-pk-delay': String(delay),
-      'data-pk-easing': easing,
-    });
-    if (repeat && trigger === 'view') attrs['data-pk-repeat'] = '';
+    const motions = motionsOf(n);
+    attrs['data-pk-trigger'] = motions.map((v) => v.trigger).join(' ');
+    attrs['data-pk-effect'] = n.motion.effect;
+    attrs['data-pk-motions'] = JSON.stringify(motions);
+    if (motions.some((v) => v.trigger === 'view' && v.repeat)) attrs['data-pk-repeat'] = '';
   }
   if (n.action && !n.disabled) {
     attrs['data-pk-action'] = n.action.kind;
-    attrs['data-pk-target'] = n.action.target;
+    attrs['data-pk-steps'] = JSON.stringify(actionsOf(n));
     if (!['button', 'input', 'textarea'].includes(n.tag)) attrs.role = 'button';
   }
   return attrs;

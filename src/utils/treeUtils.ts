@@ -1,3 +1,4 @@
+import { actionsOf, sequence } from './interactions.ts';
 import type { ElementNode } from '../types/editor.ts';
 import { generateId } from './elementPresets.ts';
 
@@ -48,7 +49,13 @@ export function cloneBranch(
       ...n,
       id: ids.get(n.id)!,
       name: root && suffix ? n.name + ' (' + suffix + ')' : n.name,
-      ...(n.action ? { action: { ...n.action, target: ids.get(n.action.target) ?? n.action.target } } : {}),
+      ...(n.action
+        ? {
+            action: sequence(
+              actionsOf(n).map((step) => ({ ...step, target: ids.get(step.target) ?? step.target })),
+            ),
+          }
+        : {}),
       ...(n.children ? { children: n.children.map((child) => copy(child)) } : {}),
     };
   }

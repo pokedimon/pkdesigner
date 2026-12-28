@@ -73,3 +73,33 @@ test('project import restricts actions, target identifiers, timings and effect n
     assert.equal(projectSchema.safeParse(p).success, false);
   }
 });
+
+test('sequence validation and copying preserve each step, including references in a component', () => {
+  const p = starter(),
+    hero = p.pages[0].nodes[0];
+  const [badge, title, description] = hero.children;
+  const step = { kind: 'show', target: description.id, wait: 200 };
+  badge.action = {
+    kind: 'hide',
+    target: title.id,
+    steps: [step, { kind: 'scroll', target: p.footer[0].id }],
+  };
+  const item = saveItem(p, hero, 'component', 'Hero', 'hero').kit[0];
+  const [control, head, detail] = instance(item).children;
+  assert.equal(control.action.target, head.id);
+  assert.deepEqual(control.action.steps, [{ ...step, target: detail.id }, badge.action.steps[1]]);
+  assert.ok(projectSchema.safeParse(p).success);
+  const check = () => checkSite(p, p.pages[0], undefined, (en) => en);
+  assert.deepEqual(check(), []);
+  description.isHidden = true;
+  assert.match(check()[0].message, /Step 2/);
+  badge.action.steps = Array(10).fill(step);
+  assert.equal(projectSchema.safeParse(p).success, false);
+  badge.action.steps = [{ ...step, wait: -2 }];
+  assert.equal(projectSchema.safeParse(p).success, false);
+  badge.action.steps = [step];
+  title.motion = { ...motion, extra: [motion] };
+  assert.equal(projectSchema.safeParse(p).success, false);
+  title.motion.extra = [{ ...motion, trigger: 'hover' }];
+  assert.ok(projectSchema.safeParse(p).success);
+});

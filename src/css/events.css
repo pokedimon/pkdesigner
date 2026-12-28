@@ -114,3 +114,87 @@
 .dark .eventsPanel .danger {
   color: #ffa5a9;
 }
+
+.stepList,
+.stepTools,
+.trackTabs,
+.eventsPanel .stepWait {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.stepList {
+  flex-direction: column;
+  align-items: stretch;
+}
+.eventsPanel .stepWait {
+  flex-direction: row;
+  gap: 7px;
+}
+.eventsPanel .stepWait input {
+  flex: 0 0 80px;
+  min-width: 0;
+  margin-left: auto;
+}
+.stepList .btn,
+.trackTabs .btn,
+.stepTools .btn,
+.eventsPanel .addTrack {
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px;
+}
+.stepTools .btn:first-child {
+  margin-right: auto;
+  color: var(--blue);
+}
+.stepTools svg,
+.eventsPanel .addTrack svg {
+  width: 14px;
+  height: 14px;
+}
+.stepList .btn {
+  text-align: left;
+  justify-content: flex-start;
+  gap: 9px;
+}
+.stepList .btn b {
+  background: var(--line);
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.stepList .btn span {
+  min-width: 0;
+  flex: 1;
+}
+.stepList .btn span small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 3px;
+}
+.stepList .btn[aria-pressed='true'],
+.trackTabs .btn[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: var(--tint);
+  color: var(--blue);
+}
+.stepList .btn[aria-pressed='true'] b {
+  background: var(--blue);
+  color: white;
+}
+.trackTabs {
+  flex-wrap: wrap;
+}
+.trackTabs .btn {
+  padding: 5px 7px;
+  font-size: 11px;
+}
+.eventsPanel .addTrack {
+  color: var(--blue);
+}

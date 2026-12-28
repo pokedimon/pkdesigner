@@ -1,5 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import {
+  Plus,
+  Trash2,
   ArrowDown,
   ArrowUp,
   ArrowLeft,
@@ -14,9 +16,17 @@ import {
   LocateFixed,
   Timer,
 } from 'lucide-react';
-import { actionKinds, effects, triggers, timings, type Motion } from '../../types/editor';
+import {
+  actionKinds,
+  effects,
+  triggers,
+  timings,
+  stepLimit,
+  type Step,
+  type Motion,
+} from '../../types/editor';
 import { useEditor } from '../../context/useEditor';
-import { targets } from '../../utils/interactions';
+import { actionsOf, sequence, motionsOf, animations, targets } from '../../utils/interactions';
 import { locked } from '../../utils/treeUtils';
 import { playMotion } from '../../export/motion.js';
 import { Button, Section } from '../common/UI';
@@ -78,6 +88,8 @@ function TimeField({
 export default function Interactions() {
   const m = useEditor(),
     { t, selected: n, nodes } = m;
+  const [selectedStep, pickStep] = useState(0),
+    [selectedTrack, pickTrack] = useState(0);
   const choices = useMemo(() => targets(nodes), [nodes]);
   if (!n) return null;
   if (m.selectedPath.some((v) => v.isLocked))
@@ -92,10 +104,53 @@ export default function Interactions() {
         {t('Choose one layer to edit interactions.', 'Для настройки событий выберите один слой.')}
       </p>
     );
-  const { action, motion } = n;
+  const steps = actionsOf(n),
+    tracks = motionsOf(n);
+  const index = Math.max(0, Math.min(selectedStep, steps.length - 1)),
+    track = Math.max(0, Math.min(selectedTrack, tracks.length - 1));
+  const action = steps[index],
+    motion = tracks[track];
   const target = choices.find((v) => v.id === action?.target)?.node;
-  const set = (value: Partial<Motion>, key?: string) =>
-    m.update(n.id, { motion: { ...(motion ?? initial), ...value } }, key);
+  const labels = [
+    t('Scroll to', 'Прокрутить к'),
+    t('Toggle visibility', 'Переключить'),
+    t('Show', 'Показать'),
+    t('Hide', 'Скрыть'),
+    t('Play animation', 'Запустить эффект'),
+  ];
+  const triggerNames = [
+    t('Page load', 'Загрузка'),
+    t('In view', 'Видимость'),
+    t('Hover', 'Наведение'),
+    t('Click', 'Нажатие'),
+    t('Manual', 'Вручную'),
+  ];
+  const available = triggers.filter((kind) => !tracks.some((v) => v.trigger === kind));
+  const saveSteps = (next: Step[], active: number) => {
+    m.update(n.id, { action: sequence(next) });
+    pickStep(Math.max(0, Math.min(active, next.length - 1)));
+  };
+  const changeStep = (next: Step | undefined) => {
+    const copy = steps.slice();
+    if (next) copy[index] = next;
+    else copy.splice(index, 1);
+    saveSteps(copy, index);
+  };
+  const move = (by: number) => {
+    const copy = steps.slice();
+    copy.splice(index, 1);
+    copy.splice(index + by, 0, action);
+    saveSteps(copy, index + by);
+  };
+  const set = (value: Partial<Motion>, key?: string) => {
+    const next = tracks.slice();
+    next[track] = { ...(motion ?? initial), ...value };
+    m.update(n.id, { motion: animations(next) }, key && key + track);
+  };
+  const removeTrack = () => {
+    m.update(n.id, { motion: animations(tracks.filter((_, i) => i !== track)) });
+    pickTrack(Math.max(0, track - 1));
+  };
   const showMotion = () => {
     const element = document.querySelector('.frame [data-selected]');
     if (motion && element && !playMotion(element, motion))
@@ -118,6 +173,27 @@ export default function Interactions() {
       <Section name={t('On click', 'При нажатии')} open>
         {!['input', 'textarea'].includes(n.tag) && (
           <>
+            {steps.length > 1 && (
+              <div className="stepList">
+                {steps.map((step, i) => {
+                  const name = choices.find((v) => v.id === step.target)?.node.name;
+                  return (
+                    <Button key={i} aria-pressed={i === index} onClick={() => pickStep(i)}>
+                      <b>{i + 1}</b>
+                      <span>
+                        {labels[actionKinds.indexOf(step.kind)]}
+                        <small>{name || t('Choose a layer…', 'Выберите слой…')}</small>
+                      </span>
+                      {!!step.wait && (
+                        <small>
+                          +{step.wait} {t('ms', 'мс')}
+                        </small>
+                      )}
+                    </Button>
+                  );
+                })}
+              </div>
+            )}
             <label className="eventLine">
               <span>
                 <MousePointerClick />
@@ -128,16 +204,13 @@ export default function Interactions() {
                 value={action?.kind ?? ''}
                 onChange={(e) => {
                   const kind = e.target.value as (typeof actionKinds)[number];
-                  m.update(n.id, { action: kind ? { kind, target: action?.target ?? '' } : undefined });
+                  changeStep(kind ? { ...action, kind, target: action?.target ?? '' } : undefined);
                 }}
               >
-                <option value="">{t('Default', 'Обычное')}</option>
+                {steps.length <= 1 && <option value="">{t('Default', 'Обычное')}</option>}
                 {actionKinds.map((kind, i) => (
                   <option key={kind} value={kind}>
-                    {t(
-                      ['Scroll to', 'Toggle visibility', 'Show', 'Hide', 'Play animation'][i],
-                      ['Прокрутить к', 'Переключить', 'Показать', 'Скрыть', 'Запустить эффект'][i],
-                    )}
+                    {labels[i]}
                   </option>
                 ))}
               </select>
@@ -150,7 +223,7 @@ export default function Interactions() {
                     <select
                       aria-label={t('Target layer', 'Целевой слой')}
                       value={target?.id ?? ''}
-                      onChange={(e) => m.update(n.id, { action: { ...action, target: e.target.value } })}
+                      onChange={(e) => changeStep({ ...action, target: e.target.value })}
                     >
                       <option value="">{t('Choose a layer…', 'Выберите слой…')}</option>
                       {choices.map((v) => (
@@ -195,11 +268,61 @@ export default function Interactions() {
                     {t('Choose an animation on the target.', 'Настройте анимацию целевого слоя.')}
                   </small>
                 )}
+                <label className="stepWait">
+                  {t('Wait before step', 'Пауза до шага')}
+                  <input
+                    type="number"
+                    min={0}
+                    max={30000}
+                    step={50}
+                    key={index + ':' + (action.wait ?? 0)}
+                    defaultValue={action.wait ?? 0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.currentTarget.blur();
+                    }}
+                    onBlur={(e) => {
+                      const wait = Math.max(0, Math.min(30000, Math.round(Number(e.target.value))));
+                      e.target.value = String(wait);
+                      if (wait !== (action.wait ?? 0)) changeStep({ ...action, wait: wait || undefined });
+                    }}
+                  />
+                  <small>{t('ms', 'мс')}</small>
+                </label>
+                <div className="stepTools">
+                  <Button
+                    disabled={steps.length >= stepLimit}
+                    onClick={() => saveSteps([...steps, { kind: 'show', target: '' }], steps.length)}
+                  >
+                    <Plus />
+                    {t('Add step', 'Добавить шаг')}
+                  </Button>
+                  {steps.length > 1 && (
+                    <>
+                      <Button
+                        disabled={index === 0}
+                        title={t('Move step up', 'Шаг выше')}
+                        onClick={() => move(-1)}
+                      >
+                        <ArrowUp />
+                      </Button>
+                      <Button
+                        disabled={index === steps.length - 1}
+                        title={t('Move step down', 'Шаг ниже')}
+                        onClick={() => move(1)}
+                      >
+                        <ArrowDown />
+                      </Button>
+                    </>
+                  )}
+                  <Button title={t('Remove step', 'Удалить шаг')} onClick={() => changeStep(undefined)}>
+                    <Trash2 />
+                  </Button>
+                </div>
                 {['button', 'a'].includes(n.tag) && (
                   <small>
                     {t(
-                      'Select Default to restore the usual link or submit behavior.',
-                      'Выберите «Обычное», чтобы вернуть переход по ссылке или отправку формы.',
+                      'Remove all steps to restore the link or form submission.',
+                      'Удалите все шаги, чтобы вернуть переход по ссылке или отправку формы.',
                     )}
                   </small>
                 )}
@@ -217,6 +340,15 @@ export default function Interactions() {
         </label>
       </Section>
       <Section name={t('Animation', 'Анимация')} open>
+        {tracks.length > 1 && (
+          <div className="trackTabs">
+            {tracks.map((v, i) => (
+              <Button key={i} aria-pressed={track === i} onClick={() => pickTrack(i)}>
+                {i + 1} · {triggerNames[triggers.indexOf(v.trigger)]}
+              </Button>
+            ))}
+          </div>
+        )}
         <div className="effectGrid">
           {effects.map((effect, i) => {
             const Icon = [Blend, ArrowUp, ArrowDown, ArrowRight, ArrowLeft, Maximize2, Activity][i];
@@ -231,9 +363,9 @@ export default function Interactions() {
               </Button>
             );
           })}
-          <Button disabled={!motion} onClick={() => m.update(n.id, { motion: undefined })}>
+          <Button disabled={!motion} onClick={removeTrack}>
             <RotateCcw />
-            {t('None', 'Сброс')}
+            {tracks.length > 1 ? t('Remove', 'Удалить') : t('None', 'Сброс')}
           </Button>
         </div>
         {motion && (
@@ -249,15 +381,33 @@ export default function Interactions() {
                 onChange={(e) => set({ trigger: e.target.value as Motion['trigger'] })}
               >
                 {triggers.map((kind, i) => (
-                  <option key={kind} value={kind}>
-                    {t(
-                      ['Page load', 'In view', 'Hover', 'Click', 'Manual'][i],
-                      ['Загрузка', 'Видимость', 'Наведение', 'Нажатие', 'Вручную'][i],
-                    )}
+                  <option
+                    key={kind}
+                    value={kind}
+                    disabled={kind !== motion.trigger && !available.includes(kind)}
+                  >
+                    {triggerNames[i]}
                   </option>
                 ))}
               </select>
             </label>
+            {available.length > 0 && (
+              <Button
+                className="addTrack"
+                onClick={() => {
+                  m.update(n.id, {
+                    motion: animations([
+                      ...tracks,
+                      { ...initial, trigger: available.includes('click') ? 'click' : available[0] },
+                    ]),
+                  });
+                  pickTrack(tracks.length);
+                }}
+              >
+                <Plus />
+                {t('Add animation', 'Добавить анимацию')}
+              </Button>
+            )}
             {motion.trigger === 'view' && (
               <label className="row">
                 <input

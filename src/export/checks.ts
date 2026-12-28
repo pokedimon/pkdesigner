@@ -1,4 +1,4 @@
-import { targets } from '../utils/interactions.ts';
+import { actionsOf, targets } from '../utils/interactions.ts';
 import { pageNodes } from '../utils/projects.ts';
 import type { ElementNode, Page, Project } from '../types/editor.ts';
 
@@ -27,20 +27,29 @@ export function checkSite(
     const report = (en: string, ru: string, tab: Issue['tab'] = 'design', location = page) =>
       issues.push({ page: location, node, message: t(en, ru), tab });
     if (node.action && !node.disabled) {
-      for (const location of shared ? project.pages : [page]) {
-        const linked = target(location, node.action.target);
-        if (!linked) {
-          report(
-            'Action target is missing or hidden',
-            'Цель действия отсутствует или скрыта',
-            'events',
-            location,
-          );
-          break;
-        }
-        if (node.action.kind === 'animate' && !linked.motion) {
-          report('Choose an animation on the target', 'Настройте анимацию целевого слоя', 'events', location);
-          break;
+      const actions = actionsOf(node);
+      for (const [index, step] of actions.entries()) {
+        const prefix = actions.length > 1 ? t('Step ', 'Шаг ') + (index + 1) + ' · ' : '';
+        for (const location of shared ? project.pages : [page]) {
+          const linked = target(location, step.target);
+          if (!linked) {
+            report(
+              prefix + 'Action target is missing or hidden',
+              prefix + 'Цель действия отсутствует или скрыта',
+              'events',
+              location,
+            );
+            break;
+          }
+          if (step.kind === 'animate' && !linked.motion) {
+            report(
+              prefix + 'Choose an animation on the target',
+              prefix + 'Настройте анимацию целевого слоя',
+              'events',
+              location,
+            );
+            break;
+          }
         }
       }
     }

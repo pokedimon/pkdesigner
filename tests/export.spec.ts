@@ -92,6 +92,15 @@ test('download, build and run both site formats against the public Flask API', a
   const [badge, , description] = nodes[0].children!;
   badge.action = { kind: 'toggle', target: description.id };
   badge.motion = { effect: 'pulse', trigger: 'click', duration: 2000, easing: 'ease-out', delay: 0 };
+  badge.action.steps = [{ kind: 'animate', target: description.id, wait: 50 }];
+  description.motion = {
+    effect: 'rise',
+    trigger: 'hover',
+    duration: 700,
+    easing: 'ease',
+    delay: 0,
+    extra: [{ effect: 'pulse', trigger: 'manual', duration: 2200, easing: 'ease-in', delay: 0 }],
+  };
   description.startHidden = true;
   p.pages[1].path = '/near/by';
   await page.goto('/');
@@ -156,6 +165,9 @@ test('download, build and run both site formats against the public Flask API', a
     await expect(details).toBeVisible();
     await expect(control).toHaveAttribute('aria-expanded', 'true');
     expect(await control.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
+    await expect
+      .poll(() => details.evaluate((el) => el.getAnimations()[0]?.effect?.getTiming().duration))
+      .toBe(2200);
     await control.press('Enter');
     await expect(details).toBeHidden();
     await page.getByLabel('name', { exact: true }).fill(next);

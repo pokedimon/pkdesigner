@@ -1,4 +1,4 @@
-import { interactionAttrs } from '../utils/interactions.ts';
+import { actionsOf, interactionAttrs } from '../utils/interactions.ts';
 import { isContainer, isText, type Project, type Page, type ElementNode } from '../types/editor.ts';
 import { pageNodes } from '../utils/projects.ts';
 import { stylesheet } from './styles.ts';
@@ -200,7 +200,8 @@ export function generate(p: Project, options: Options, sources: Sources) {
     const actionTargets = new Set<string>();
     function collectTargets(n: ElementNode) {
       if (n.isHidden) return;
-      if (n.action?.target && !n.disabled) actionTargets.add(n.action.target);
+      if (n.action && !n.disabled)
+        for (const step of actionsOf(n)) if (step.target) actionTargets.add(step.target);
       n.children?.forEach(collectTargets);
     }
     nodes.forEach(collectTargets);

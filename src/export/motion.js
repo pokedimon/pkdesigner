@@ -28,15 +28,17 @@ export function bindInteractions(root) {
   const controller = new AbortController();
   const options = { signal: controller.signal };
   const known = new WeakSet();
-  const play = (el) => {
-    if (el?.dataset.pkEffect && !el.closest('[data-pk-hidden]'))
-      playMotion(el, {
-        effect: el.dataset.pkEffect,
-        duration: el.dataset.pkDuration,
-        delay: el.dataset.pkDelay,
-        easing: el.dataset.pkEasing,
-      });
-  };
+  const pending = new Map();
+  function cancel(control) {
+    clearTimeout(pending.get(control));
+    pending.delete(control);
+  }
+  function play(el, trigger) {
+    if (!el?.dataset.pkMotions || el.closest('[data-pk-hidden]')) return;
+    const motions = JSON.parse(el.dataset.pkMotions);
+    const motion = motions.find((v) => v.trigger === trigger) ?? (trigger === 'manual' ? motions[0] : null);
+    if (motion) playMotion(el, motion);
+  }
   const observer =
     typeof IntersectionObserver === 'undefined'
       ? null
@@ -48,13 +50,13 @@ export function bindInteractions(root) {
               continue;
             }
             el.removeAttribute('data-pk-wait');
-            play(el);
+            play(el, 'view');
             if (!el.hasAttribute('data-pk-repeat')) observer.unobserve(el);
           }
         });
   // Resolve the nearest matching copy in a repeated list.
-  function targetOf(control) {
-    const selector = '[data-pk-id="' + control.dataset.pkTarget + '"]';
+  function targetOf(control, id) {
+    const selector = '[data-pk-id="' + id + '"]';
     for (let parent = control; parent && root.contains(parent); parent = parent.parentElement) {
       if (parent.matches(selector)) return parent;
       const found = parent.querySelector(selector);
@@ -62,8 +64,11 @@ export function bindInteractions(root) {
     }
   }
   function expanded(control) {
-    const target = targetOf(control);
+    const toggle = JSON.parse(control.dataset.pkSteps).find((v) => v.kind === 'toggle');
+    if (!toggle) return;
+    const target = targetOf(control, toggle.target);
     if (target) control.setAttribute('aria-expanded', String(!target.hasAttribute('data-pk-hidden')));
+    else control.removeAttribute('aria-expanded');
   }
   function visit(container) {
     if (!(container instanceof Element)) return;
@@ -73,12 +78,14 @@ export function bindInteractions(root) {
     for (const el of list) {
       if (known.has(el)) continue;
       known.add(el);
-      if (el.dataset.pkAction === 'toggle') expanded(el);
-      const event = el.dataset.pkTrigger;
-      if (event === 'view' && observer) {
-        if (!reduced()) el.setAttribute('data-pk-wait', '');
-        observer.observe(el);
-      } else if (event === 'load' || event === 'view') play(el);
+      if (el.dataset.pkAction) expanded(el);
+      if (el.matches('[data-pk-trigger~="load"]')) play(el, 'load');
+      if (el.matches('[data-pk-trigger~="view"]')) {
+        if (observer) {
+          if (!reduced()) el.setAttribute('data-pk-wait', '');
+          observer.observe(el);
+        } else play(el, 'view');
+      }
     }
   }
   visit(root);
@@ -86,8 +93,9 @@ export function bindInteractions(root) {
     for (const record of records) {
       for (const node of record.removedNodes) {
         if (!(node instanceof Element)) continue;
-        for (const el of [node, ...node.querySelectorAll('[data-pk-trigger]')]) {
+        for (const el of [node, ...node.querySelectorAll('[data-pk-trigger],[data-pk-action]')]) {
           observer?.unobserve(el);
+          cancel(el);
           known.delete(el);
         }
       }
@@ -102,12 +110,12 @@ export function bindInteractions(root) {
   root.addEventListener(
     'pointerover',
     (e) => {
-      const el = closest(e, '[data-pk-trigger="hover"]');
-      if (el && (!(e.relatedTarget instanceof Node) || !el.contains(e.relatedTarget))) play(el);
+      const el = closest(e, '[data-pk-trigger~="hover"]');
+      if (el && (!(e.relatedTarget instanceof Node) || !el.contains(e.relatedTarget))) play(el, 'hover');
     },
     options,
   );
-  root.addEventListener('focusin', (e) => play(closest(e, '[data-pk-trigger="hover"]')), options);
+  root.addEventListener('focusin', (e) => play(closest(e, '[data-pk-trigger~="hover"]'), 'hover'), options);
   root.addEventListener(
     'keydown',
     (e) => {
@@ -120,37 +128,57 @@ export function bindInteractions(root) {
     },
     options,
   );
+  function execute(control, step) {
+    const target = targetOf(control, step.target);
+    if (!target) return;
+    const kind = step.kind;
+    if (kind === 'scroll') {
+      target.scrollIntoView({ behavior: reduced() ? 'instant' : 'smooth', block: 'start' });
+    } else if (kind === 'animate') {
+      play(target, 'manual');
+    } else {
+      const hide = kind === 'hide' || (kind === 'toggle' && !target.hasAttribute('data-pk-hidden'));
+      if (target.hasAttribute('data-pk-hidden') === hide) return;
+      target.toggleAttribute('data-pk-hidden', hide);
+      if (!hide) {
+        play(target, 'load');
+        target.querySelectorAll('[data-pk-trigger~="load"]').forEach((el) => play(el, 'load'));
+      }
+      root.querySelectorAll('[data-pk-action]').forEach(expanded);
+    }
+  }
   root.addEventListener(
     'click',
     (e) => {
-      play(closest(e, '[data-pk-trigger="click"]'));
+      play(closest(e, '[data-pk-trigger~="click"]'), 'click');
       const control = closest(e, '[data-pk-action]');
       if (!control) return;
       const inner = e.target.closest('a,button,input,textarea,select');
       if (inner && control !== inner && control.contains(inner)) return;
       e.preventDefault();
-      const target = targetOf(control);
-      if (!target) return;
-      const kind = control.dataset.pkAction;
-      if (kind === 'scroll') {
-        target.scrollIntoView({ behavior: reduced() ? 'instant' : 'smooth', block: 'start' });
-      } else if (kind === 'animate') {
-        play(target);
-      } else {
-        const hide = kind === 'hide' || (kind === 'toggle' && !target.hasAttribute('data-pk-hidden'));
-        if (target.hasAttribute('data-pk-hidden') === hide) return;
-        target.toggleAttribute('data-pk-hidden', hide);
-        if (!hide) {
-          if (target.dataset.pkTrigger === 'load') play(target);
-          target.querySelectorAll('[data-pk-trigger="load"]').forEach(play);
-        }
-        root.querySelectorAll('[data-pk-action="toggle"]').forEach(expanded);
+      cancel(control);
+      const steps = JSON.parse(control.dataset.pkSteps);
+      function run(i) {
+        if (!root.contains(control) || controller.signal.aborted) return;
+        const step = steps[i];
+        if (!step) return;
+        const next = () => {
+          pending.delete(control);
+          if (!root.contains(control)) return;
+          execute(control, step);
+          run(i + 1);
+        };
+        if (step.wait) pending.set(control, setTimeout(next, step.wait));
+        else next();
       }
+      run(0);
     },
     options,
   );
   return () => {
     controller.abort();
+    pending.forEach(clearTimeout);
+    pending.clear();
     observer?.disconnect();
     changes.disconnect();
     root.querySelectorAll('[data-pk-trigger]').forEach((el) => {

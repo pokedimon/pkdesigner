@@ -125,12 +125,37 @@ const motion = z.strictObject({
   repeat: z.boolean().optional(),
 });
 export type Motion = z.infer<typeof motion>;
+export const stepLimit = 10;
+const step = z.strictObject({
+  kind: z.enum(actionKinds),
+  target: z.union([id, z.literal('')]),
+  wait: z.int().min(0).max(30000).optional(),
+});
+export type Step = z.infer<typeof step>;
 const baseNode = z.strictObject({
   id,
   tag: z.enum(tags),
-  action: z.strictObject({ kind: z.enum(actionKinds), target: z.union([id, z.literal('')]) }).optional(),
+  action: step
+    .extend({
+      steps: z
+        .array(step)
+        .max(stepLimit - 1)
+        .optional(),
+    })
+    .optional(),
   startHidden: z.boolean().optional(),
-  motion: motion.optional(),
+  motion: motion
+    .extend({
+      extra: z
+        .array(motion)
+        .max(triggers.length - 1)
+        .optional(),
+    })
+    .refine(
+      ({ trigger, extra = [] }) =>
+        new Set([trigger, ...extra.map((v) => v.trigger)]).size === extra.length + 1,
+    )
+    .optional(),
   componentId: id.optional(),
   partId: id.optional(),
   styleId: id.optional(),
