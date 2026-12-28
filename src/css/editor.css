@@ -53,7 +53,7 @@ svg[width='12'] {
 }
 button,
 summary,
-select {
+.pk-choice {
   cursor: pointer;
 }
 button:disabled {
@@ -441,9 +441,10 @@ kbd {
   display: block;
   font-size: 11px;
 }
-.panel :is(input:not([type='checkbox'], [type='color'], [type='range']), textarea, select):not(.search input),
-.dialogBody :is(input, select),
-.dashboard main :is(input, select) {
+.panel
+  :is(input:not([type='checkbox'], [type='color'], [type='range']), textarea, .pk-choice):not(.search input),
+.dialogBody :is(input, .pk-choice),
+.dashboard main :is(input, .pk-choice) {
   min-width: 0;
   width: 100%;
   font-size: 12px;
@@ -455,12 +456,12 @@ kbd {
   border-radius: 6px;
   outline: none;
 }
-.panel :is(input, select, textarea):focus,
+.panel :is(input, .pk-choice, textarea):focus,
 .dialogBody input:focus {
   box-shadow: 0 0 0 1px var(--blue);
 }
-.panel .inspector select,
-.dashboard main select {
+.panel .inspector .pk-choice,
+.dashboard main .pk-choice {
   width: auto !important;
 }
 .inspector {
@@ -550,20 +551,13 @@ details:not([open]) > summary svg {
   flex: 1;
   padding: 3px;
 }
-.control .swatch {
+.swatch {
   flex-shrink: 0;
   width: 25px;
   height: 25px;
   position: relative;
   border-radius: 6px;
   box-shadow: 0 0 0 1px var(--line);
-}
-.swatch input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  width: 100%;
-  cursor: pointer;
 }
 .control .units {
   max-width: 38px;
@@ -1080,7 +1074,7 @@ dialog::backdrop {
   }
   .bar i,
   .top .save,
-  .top .btn[title*='Ctrl'],
+  .top .btn[aria-label*='Ctrl'],
   .tabs .btn:nth-child(-n + 2) svg {
     display: none;
   }

@@ -78,7 +78,7 @@ export function Assets() {
           <article key={a.id}>
             <button
               className="assetImage"
-              title={t('Insert image', 'Вставить изображение') + ' · ' + a.name}
+              aria-label={t('Insert image', 'Вставить изображение') + ' · ' + a.name}
               draggable
               onDragStart={(e) => start(e, 'asset:' + a.id)}
               onDragEnd={clearDrop}
@@ -87,7 +87,7 @@ export function Assets() {
               <img src={a.src} alt={a.name} loading="lazy" draggable={false} />
               <Plus size={14} />
             </button>
-            <strong title={a.name}>{a.name}</strong>
+            <strong data-tip={a.name}>{a.name}</strong>
             <div className="row">
               {selected?.tag === 'img' && (
                 <Button

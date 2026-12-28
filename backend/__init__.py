@@ -82,11 +82,25 @@ def list_rows(storage, fields):
     if sort not in columns or order not in ("asc", "desc"):
         raise BadRequest("Invalid sort column or order")
     clauses, params = [], []
-    if "filter" in request.args or "eq" in request.args:
-        name, raw = request.args.get("filter"), request.args.get("eq")
-        if name not in columns or raw is None:
-            raise BadRequest("Expected a filter column and an equality value")
+    names = request.args.getlist("filter")
+    values = request.args.getlist("eq")
+    operators = request.args.getlist("op") or ["eq"] * len(names)
+    if not (len(names) == len(values) == len(operators) <= 6):
+        raise BadRequest("Invalid filter conditions")
+    comparisons = {"eq": "=", "ne": "<>", "gte": ">=", "lte": "<="}
+    for name, raw, op in zip(names, values, operators):
+        if name not in columns:
+            raise BadRequest("Invalid filter conditions")
         field = columns[name]
+        if op == "contains" and field["type"] in ("text", "email"):
+            if not raw.strip() or len(raw) > 10000:
+                raise BadRequest("Invalid filter value")
+            clauses.append(f'instr(casefold("{name}"), ?)')
+            params.append(raw.casefold())
+            continue
+        if op not in comparisons or (op in ("gte", "lte") and
+                                     field["type"] not in ("integer", "number", "date")):
+            raise BadRequest("Invalid filter operator")
         try:
             if field["type"] == "boolean":
                 value = {"true": True, "false": False}[raw]
@@ -98,7 +112,7 @@ def list_rows(storage, fields):
                 value = raw
         except (KeyError, ValueError):
             raise BadRequest("Invalid filter value") from None
-        clauses.append(f'"{name}" = ?')
+        clauses.append(f'"{name}" {comparisons[op]} ?')
         params.append(field_value(field, value))
     term = request.args.get("q", "").strip()
     if term:

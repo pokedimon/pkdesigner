@@ -1,3 +1,4 @@
+import { conditionsOf } from '../utils/listSource.ts';
 import { actionsOf, targets } from '../utils/interactions.ts';
 import { pageNodes } from '../utils/projects.ts';
 import type { ElementNode, Page, Project } from '../types/editor.ts';
@@ -64,7 +65,7 @@ export function checkSite(
       report('Choose a page or URL', 'Укажите страницу или URL');
     if (tag === 'img' && !a.src && b?.kind !== 'field' && b?.kind !== 'record')
       report('Missing image', 'Укажите источник изображения');
-    if (b?.kind === 'list' && b.filter && !b.filter.value.trim())
+    if (b?.kind === 'list' && conditionsOf(b).some((rule) => !rule.value.trim()))
       report('Enter a filter value', 'Укажите значение фильтра', 'data');
     if (parent && b && 'table' in b)
       report('Nested data source is ignored', 'Вложенная привязка будет пропущена', 'data');

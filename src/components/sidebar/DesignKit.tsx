@@ -1,3 +1,4 @@
+import { ColorPickerInput } from '../common/ColorPickerInput';
 import { useState, useMemo } from 'react';
 import {
   Component,
@@ -192,12 +193,10 @@ export default function DesignKit() {
               {colors.map((item) => (
                 <div key={item.id} className="kitColor">
                   <div className="row">
-                    <input
-                      aria-label={t('Edit color', 'Изменить цвет') + ' · ' + item.name}
-                      type="color"
+                    <ColorPickerInput
+                      label={t('Edit color', 'Изменить цвет') + ' · ' + item.name}
                       value={item.value}
-                      onChange={(e) => {
-                        const value = e.target.value;
+                      onChange={(value) => {
                         store.edit(
                           (p) => ({
                             ...p,
@@ -260,7 +259,7 @@ export default function DesignKit() {
                 <div className="kitCard" key={node.id}>
                   <button
                     className="thumb"
-                    title={t('Insert section', 'Вставить секцию') + ' · ' + node.name}
+                    aria-label={t('Insert section', 'Вставить секцию') + ' · ' + node.name}
                     draggable
                     onDragStart={(e) => start(e, 'section:' + i)}
                     onDragEnd={clearDrop}
@@ -289,7 +288,7 @@ export default function DesignKit() {
                       className={
                         /^#[c-f]{3,8}$/i.test(item.root.styles.color ?? '') ? 'thumb contrast' : 'thumb'
                       }
-                      title={t('Insert component', 'Вставить компонент') + ' · ' + item.name}
+                      aria-label={t('Insert component', 'Вставить компонент') + ' · ' + item.name}
                       draggable
                       onDragStart={(e) => start(e, 'component:' + item.id)}
                       onDragEnd={clearDrop}

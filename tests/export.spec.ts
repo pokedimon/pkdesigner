@@ -1,3 +1,4 @@
+import { choose } from './choices';
 import { expect, test, type Page } from '@playwright/test';
 import { unzipSync, strFromU8 } from 'fflate';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -14,9 +15,9 @@ async function download(page: Page) {
 
 test('open the downloaded HTML, change viewport and follow a link', async ({ page }, info) => {
   await page.goto('/');
-  await page.getByTitle('Code & export').click();
+  await page.getByLabel('Code & export', { exact: true }).click();
   await expect(page.locator('dialog pre')).toContainText('Into the wild.');
-  await page.getByTitle('site.css', { exact: true }).click();
+  await page.getByLabel('site.css', { exact: true }).click();
   await expect(page.locator('dialog pre')).toContainText('max-width: 768px');
   await page.getByLabel('Compact HTML & CSS').check();
   const zip = await download(page);
@@ -24,7 +25,7 @@ test('open the downloaded HTML, change viewport and follow a link', async ({ pag
   expect(zip['media/lake.jpg'].length).toBeGreaterThan(100000);
   expect(zip['licenses/Inter.txt']).toBeTruthy();
   await page.getByText('React / TSX').click();
-  await page.getByLabel('Export scope').selectOption('layer');
+  await choose(page.getByLabel('Export scope'), 'layer');
   await expect(page.locator('dialog pre')).toContainText('function Component()');
   await expect(page.locator('dialog pre')).not.toContainText('CURATED ADVENTURES');
   await page.keyboard.press('Escape');
@@ -70,6 +71,7 @@ test('download, build and run both site formats against the public Flask API', a
       name: 'cities',
       fields: [
         { name: 'name', type: 'text', required: true },
+        { name: 'arrival', type: 'date' },
         { name: 'region', type: 'text', default: 'Япония & More' },
       ],
     },
@@ -94,6 +96,14 @@ test('download, build and run both site formats against the public Flask API', a
         attributes: {},
         binding: { kind: 'input', field: 'name', type: 'text', required: true },
       },
+      {
+        tag: 'input',
+        name: 'arrival',
+        id: 'arrival',
+        attributes: {},
+        styles: {},
+        binding: { kind: 'input', field: 'arrival', type: 'date', required: true },
+      },
       { tag: 'button', id: 'send', name: 'send', styles: {}, attributes: {}, textContent: 'Submit' },
     ],
   };
@@ -109,7 +119,7 @@ test('download, build and run both site formats against the public Flask API', a
       limit: 1,
       sort: 'id',
       order: 'desc',
-      filter: { field: 'region', value: 'Япония & More' },
+      filter: { field: 'region', value: 'Япония & More', and: [{ field: 'id', op: 'gte', value: '2' }] },
       searchable: true,
       sortable: true,
       paginate: true,
@@ -140,7 +150,7 @@ test('download, build and run both site formats against the public Flask API', a
   description.startHidden = true;
   p.pages[1].path = '/near/by';
   await page.goto('/');
-  await page.getByTitle('All projects').click();
+  await page.getByLabel('All projects', { exact: true }).click();
   await page.locator('input[type=file]').setInputFiles({
     name: 'Test.json',
     mimeType: 'application/json',
@@ -148,14 +158,14 @@ test('download, build and run both site formats against the public Flask API', a
   });
   await expect(page.locator('.paper h1')).toHaveText('Into the wild.');
   await expect(page.locator('.save')).toHaveText('Saved');
-  await page.getByTitle('Backend', { exact: true }).click();
+  await page.getByLabel('Backend', { exact: true }).click();
   await page.getByText('Connect existing backend').click();
   await page.getByLabel('Site ID').fill(id);
   await page.getByLabel('Management key').fill(key);
   await page.getByText('Connect', { exact: true }).click();
   await expect(page.locator('.dataGrid')).toContainText('Kyoto');
   await page.getByText('Editor', { exact: true }).click();
-  await page.getByTitle('Code & export').click();
+  await page.getByLabel('Code & export', { exact: true }).click();
   const html = await download(page);
   await page.getByText('React / TSX').click();
   const react = await download(page);
@@ -211,7 +221,7 @@ test('download, build and run both site formats against the public Flask API', a
     await expect(catalog).toHaveText(initial);
     await pager.getByText('Next').click();
     await expect(catalog).toHaveText(format === 'html' ? 'Nara' : 'Kyoto');
-    await page.getByLabel('Sort by id').selectOption('asc');
+    await choose(page.getByLabel('Sort by id'), 'asc');
     await expect(catalog).toHaveText('Nara');
     const search = page.getByLabel('Search records');
     await search.fill('Oslo');
@@ -219,8 +229,12 @@ test('download, build and run both site formats against the public Flask API', a
     await search.fill('kYo');
     await expect(catalog).toHaveText('Kyoto');
     await search.fill('');
-    await page.getByLabel('Sort by id').selectOption('desc');
+    await choose(page.getByLabel('Sort by id'), 'desc');
     await expect(catalog).toHaveText(initial);
+    const day = page.getByLabel('arrival', { exact: true });
+    await day.click();
+    await page.locator('.pk-calendar').getByRole('button', { name: 'Today' }).click();
+    await expect(day).toHaveValue(/^\d{4}-\d{2}-\d{2}$/);
     await page.getByLabel('name', { exact: true }).fill(next);
     await page.getByText('Submit', { exact: true }).click();
     await expect(page.locator('h1')).toHaveText(next);
@@ -237,21 +251,21 @@ test('create, reopen, fix a broken link, export two responsive pages with an upl
   page,
 }) => {
   await page.goto('/');
-  await page.getByTitle('All projects').click();
+  await page.getByLabel('All projects', { exact: true }).click();
   await page.getByText('New project').click();
   await page.locator('dialog input').fill('Atlas');
   await page.keyboard.press('Enter');
-  const insert = page.getByTitle('Insert elements');
+  const insert = page.getByLabel('Insert elements', { exact: true });
   const library = page.locator('.library');
-  const code = page.getByTitle('Code & export');
+  const code = page.getByLabel('Code & export', { exact: true });
   await insert.click();
   await library.getByText('Heading 1', { exact: true }).click();
   await page.getByLabel('Text content').fill('Discover');
-  await page.getByTitle('Mobile', { exact: true }).click();
+  await page.getByLabel('Mobile', { exact: true }).click();
   await page.getByLabel('Font size', { exact: true }).fill('29px');
   await library.getByText('Text Link', { exact: true }).click();
   await page.getByText('Pages', { exact: true }).click();
-  await page.getByTitle('Add page').click();
+  await page.getByLabel('Add page', { exact: true }).click();
   await page.locator('dialog input').fill('Gallery');
   await page.keyboard.press('Enter');
   await insert.click();
@@ -265,8 +279,8 @@ test('create, reopen, fix a broken link, export two responsive pages with an upl
   await page.getByText('Check before export', { exact: false }).click();
   await page.getByText('Choose a page or URL').click();
   await expect(page.locator('.paper h1')).toHaveText('Discover');
-  await page.getByLabel('Link to').selectOption({ label: 'Gallery' });
-  await page.getByTitle('All projects').click();
+  await choose(page.getByLabel('Link to'), { label: 'Gallery' });
+  await page.getByLabel('All projects', { exact: true }).click();
   await page.getByText('Atlas', { exact: true }).click();
   await code.click();
   await expect(page.locator('.exportChecks')).toHaveCount(0);
@@ -281,7 +295,7 @@ test('create, reopen, fix a broken link, export two responsive pages with an upl
 
 test('responsive editor panels and Russian toolbar do not overlap', async ({ page }) => {
   await page.goto('/');
-  await page.getByTitle('Language').click();
+  await page.getByLabel('Language', { exact: true }).click();
   for (const width of [1302, 1190, 960, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     const top = page.locator('.top');
@@ -297,7 +311,7 @@ test('responsive editor panels and Russian toolbar do not overlap', async ({ pag
     ).toBeTruthy();
   }
   await expect(page.locator('.panel')).toHaveCount(0);
-  await page.getByTitle('Код и экспорт').click();
+  await page.getByLabel('Код и экспорт', { exact: true }).click();
   await expect(page.getByText('Скачать ZIP')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 1250, height: 800 });

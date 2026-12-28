@@ -1,3 +1,4 @@
+import { Choice } from '../common/Choice';
 import { useMemo, useState } from 'react';
 import {
   Plus,
@@ -199,11 +200,11 @@ export default function Interactions() {
                 <MousePointerClick />
                 {t('Action', 'Действие')}
               </span>
-              <select
+              <Choice
                 aria-label={t('Click action', 'Действие при нажатии')}
                 value={action?.kind ?? ''}
-                onChange={(e) => {
-                  const kind = e.target.value as (typeof actionKinds)[number];
+                onChange={(next) => {
+                  const kind = next as (typeof actionKinds)[number];
                   changeStep(kind ? { ...action, kind, target: action?.target ?? '' } : undefined);
                 }}
               >
@@ -213,17 +214,17 @@ export default function Interactions() {
                     {labels[i]}
                   </option>
                 ))}
-              </select>
+              </Choice>
             </label>
             {action && (
               <>
                 <div className="targetPicker">
                   <small>{t('Target layer', 'Целевой слой')}</small>
                   <div className="row">
-                    <select
+                    <Choice
                       aria-label={t('Target layer', 'Целевой слой')}
                       value={target?.id ?? ''}
-                      onChange={(e) => changeStep({ ...action, target: e.target.value })}
+                      onChange={(next) => changeStep({ ...action, target: next })}
                     >
                       <option value="">{t('Choose a layer…', 'Выберите слой…')}</option>
                       {choices.map((v) => (
@@ -231,7 +232,7 @@ export default function Interactions() {
                           {v.id === n.id ? t('This layer', 'Этот слой') : v.name}
                         </option>
                       ))}
-                    </select>
+                    </Choice>
                     <Button
                       title={t('Select target', 'Выбрать цель')}
                       disabled={!target}
@@ -375,10 +376,10 @@ export default function Interactions() {
                 <Zap />
                 {t('Trigger', 'Запуск')}
               </span>
-              <select
+              <Choice
                 aria-label={t('Animation trigger', 'Запуск анимации')}
                 value={motion.trigger}
-                onChange={(e) => set({ trigger: e.target.value as Motion['trigger'] })}
+                onChange={(next) => set({ trigger: next as Motion['trigger'] })}
               >
                 {triggers.map((kind, i) => (
                   <option
@@ -389,7 +390,7 @@ export default function Interactions() {
                     {triggerNames[i]}
                   </option>
                 ))}
-              </select>
+              </Choice>
             </label>
             {available.length > 0 && (
               <Button
@@ -442,17 +443,17 @@ export default function Interactions() {
                 <Timer />
                 {t('Easing', 'Темп')}
               </span>
-              <select
+              <Choice
                 aria-label={t('Easing', 'Темп')}
                 value={motion.easing}
-                onChange={(e) => set({ easing: e.target.value as Motion['easing'] })}
+                onChange={(next) => set({ easing: next as Motion['easing'] })}
               >
                 {timings.map((value, i) => (
                   <option key={value} value={value}>
                     {t(value, ['Плавно', 'Замедление', 'Ускорение', 'Разгон и спад', 'Равномерно'][i])}
                   </option>
                 ))}
-              </select>
+              </Choice>
             </label>
             <div className="motionTrack" aria-hidden="true">
               <span style={{ marginLeft: (100 * motion.delay) / (motion.delay + motion.duration) + '%' }} />

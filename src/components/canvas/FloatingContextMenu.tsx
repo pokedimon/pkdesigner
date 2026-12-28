@@ -243,7 +243,6 @@ export function Selection({
                 return (
                   <button
                     key={id}
-                    title={name}
                     aria-label={name}
                     className={'spaceHandle ' + kind + ' edge-' + side}
                     onPointerDown={(e) => begin(e, id)}

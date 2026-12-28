@@ -20,7 +20,7 @@
   display: none;
 }
 .pk-list-tools input,
-.pk-list-tools select,
+.pk-list-tools .pk-choice,
 .pk-list-pages button {
   min-width: 0;
   max-width: 100%;
@@ -39,9 +39,9 @@
 .pk-list-tools input::placeholder {
   color: #687088;
 }
-.pk-list-tools select {
+.pk-list-tools .pk-choice {
   cursor: pointer;
-  appearance: auto;
+  padding-right: 30px;
 }
 .pk-list-pages {
   justify-content: center;

@@ -39,6 +39,35 @@
   accent-color: var(--blue);
 }
 .listSettings input,
-.listSettings select {
+.listSettings .pk-choice {
   min-width: 0;
+}
+.listRule,
+.ruleHead,
+.rulePair {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+.ruleHead {
+  grid-template-columns: minmax(0, 1fr) 30px;
+  align-items: end;
+}
+.ruleHead .btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+.rulePair {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+}
+.rulePair input,
+.rulePair .pk-choice {
+  width: 100%;
+}
+.listSettings .addRule {
+  border: 1px dashed var(--line);
+  color: var(--blue);
+  background: var(--tint);
 }

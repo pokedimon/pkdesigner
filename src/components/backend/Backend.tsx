@@ -1,3 +1,4 @@
+import { useConfirm } from '../../context/confirmation';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft,
@@ -21,8 +22,9 @@ import { SchemaEditor } from './Editors';
 import { TableView } from './TableView';
 import '../../css/backend.css';
 
-export function Backend({ close }: { close: () => void }) {
+export default function Backend({ close }: { close: () => void }) {
   const { t, project } = useEditor();
+  const ask = useConfirm();
   const [auth, setAuth] = useState(() => connection(project.id));
   const [site, setSite] = useState<Site>();
   const [error, setError] = useState('');
@@ -248,8 +250,17 @@ export function Backend({ close }: { close: () => void }) {
             {visible ? t('Hide key', 'Скрыть ключ') : t('Show key', 'Показать ключ')}
           </Button>
           <Button
-            onClick={() => {
-              if (confirm(t('Disconnect? Save your key first.', 'Отключить? Сначала сохраните ключ.')))
+            onClick={async () => {
+              if (
+                await ask({
+                  title: t('Disconnect backend?', 'Отключить бэкенд?'),
+                  detail: t(
+                    'Save the site ID and management key before disconnecting. You will need both to reconnect.',
+                    'Сохраните ID сайта и ключ управления. Они понадобятся для повторного подключения.',
+                  ),
+                  action: t('Disconnect', 'Отключить'),
+                })
+              )
                 attach(null);
             }}
           >
@@ -260,14 +271,21 @@ export function Backend({ close }: { close: () => void }) {
             <Button
               className="danger"
               disabled={busy}
-              onClick={() => {
+              onClick={async () => {
                 if (
-                  confirm(
-                    t(
-                      'Permanently delete this backend and all its data?',
-                      'Навсегда удалить бэкенд и все записи?',
+                  await ask({
+                    title: t('Delete backend?', 'Удалить бэкенд?'),
+                    detail: t(
+                      'All tables and records for “' +
+                        project.name +
+                        '” will be permanently deleted. Connected sites will lose access.',
+                      'Все таблицы и записи бэкенда проекта «' +
+                        project.name +
+                        '» будут удалены навсегда. Подключённые сайты потеряют доступ.',
                     ),
-                  )
+                    action: t('Delete backend', 'Удалить бэкенд'),
+                    danger: true,
+                  })
                 ) {
                   show(null);
                   perform(async () => {

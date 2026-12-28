@@ -7,7 +7,7 @@ dialog:has(.codeView) {
   flex-wrap: wrap;
   gap: 10px;
 }
-.codeTools select {
+.codeTools .pk-choice {
   max-width: min(260px, 70vw);
 }
 .codeView {

@@ -1,3 +1,5 @@
+import { calendarEvent } from '../../export/calendar.js';
+import { Choice } from '../common/Choice';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, Modal } from '../common/UI';
@@ -30,6 +32,18 @@ function EditForm({
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (busy) return;
+    const missing = e.currentTarget.querySelector<HTMLButtonElement>(
+      '.pk-choice[aria-required="true"][value=""]',
+    );
+    if (missing) {
+      missing.focus();
+      fail(
+        t('Fill in the required field', 'Заполните обязательное поле') +
+          ' · ' +
+          missing.getAttribute('aria-label'),
+      );
+      return;
+    }
     setBusy(true);
     fail('');
     try {
@@ -47,7 +61,7 @@ function EditForm({
         if (!busy) close();
       }}
     >
-      <form className="fields" onSubmit={save}>
+      <form className="fields" autoComplete="off" onSubmit={save}>
         {children}
         {error && (
           <p role="alert" className="danger">
@@ -80,11 +94,11 @@ function ValueInput({
   const { t } = useEditor();
   if (field.type === 'boolean')
     return (
-      <select aria-label={name} name={name} required={required} defaultValue={value}>
+      <Choice aria-label={name} name={name} required={required} defaultValue={value}>
         <option value="">—</option>
         <option value="true">{t('true', 'Да')}</option>
         <option value="false">{t('false', 'Нет')}</option>
-      </select>
+      </Choice>
     );
   const type = field.type === 'integer' ? 'number' : field.type;
   return (
@@ -92,7 +106,16 @@ function ValueInput({
       name={name}
       aria-label={name}
       required={required}
-      type={type}
+      type={type === 'date' ? 'text' : type}
+      {...(type === 'date'
+        ? {
+            'data-pk-date': '',
+            placeholder: 'YYYY-MM-DD',
+            onClick: calendarEvent,
+            onKeyDown: calendarEvent,
+            pattern: '[0-9]{4}-[0-9]{2}-[0-9]{2}',
+          }
+        : {})}
       step={type === 'number' && field.type === 'number' ? 'any' : undefined}
       defaultValue={value}
       maxLength={10000}
@@ -170,18 +193,18 @@ export function SchemaEditor({ auth, table, close, refresh }: { table?: Table } 
                 disabled={fixed}
                 onChange={(e) => update(i, { name: e.target.value })}
               />
-              <select
+              <Choice
                 aria-label={t('Type ', 'Тип ') + (i + 1)}
                 disabled={fixed}
                 value={f.type}
-                onChange={(e) => update(i, { type: e.target.value as Field['type'], default: undefined })}
+                onChange={(next) => update(i, { type: next as Field['type'], default: undefined })}
               >
                 {fieldTypes.map((type) => (
                   <option key={type} value={type}>
                     {t(type, fieldLabels[type])}
                   </option>
                 ))}
-              </select>
+              </Choice>
               <ValueInput key={f.type} name={'default-' + i} field={f} value={String(f.default ?? '')} />
               <Button
                 title={t('Remove column', 'Удалить колонку')}

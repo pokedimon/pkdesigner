@@ -13,6 +13,9 @@ export type Options = {
 };
 export type Sources = {
   visitor: string;
+  choices: string;
+  calendar: string;
+  calendarCSS: string;
   motion: string;
   staticJS: string;
   listCSS: string;
@@ -102,7 +105,7 @@ export function generate(p: Project, options: Options, sources: Sources) {
           const body = render(n, depth + 1, 'form');
           return react
             ? `${pad}<LiveForm ${source}>${nl}${body}${nl}${pad}</LiveForm>`
-            : `${pad}<form data-table="${b.table}">${nl}${body}${nl}${pad}  <span role="status"></span>${nl}${pad}</form>`;
+            : `${pad}<form novalidate data-table="${b.table}">${nl}${body}${nl}${pad}  <span role="status"></span>${nl}${pad}</form>`;
         }
         if (b.kind === 'list' || b.kind === 'record') {
           const { query, controls } = listSource(b);
@@ -186,8 +189,13 @@ export function generate(p: Project, options: Options, sources: Sources) {
           if (tag === 'input') {
             attr(
               'type',
-              input.type === 'integer' ? 'number' : input.type === 'boolean' ? 'text' : input.type,
+              input.type === 'integer'
+                ? 'number'
+                : input.type === 'boolean' || input.type === 'date'
+                  ? 'text'
+                  : input.type,
             );
+            if (input.type === 'date') attr('data-pk-date', '');
             if (input.type === 'number') attr('step', 'any');
             if (input.type === 'boolean') attr('pattern', 'true|false');
           }
@@ -270,6 +278,7 @@ export function generate(p: Project, options: Options, sources: Sources) {
     (f) => `@font-face { font-family: "${f.family}"; src: url("${asset(f.src)}"); font-display: swap; }`,
   );
   files[prefix + 'site.css'] = css.finish([sources.fonts, ...fonts].join(nl));
+  if (live) files[prefix + 'site.css'] += '\n' + sources.calendarCSS;
   if (lists) files[prefix + 'site.css'] += '\n' + sources.listCSS;
   if (interactive)
     files[prefix + 'site.css'] +=
@@ -277,6 +286,8 @@ export function generate(p: Project, options: Options, sources: Sources) {
   if (react) {
     if (interactive) files['src/motion.js'] = sources.motion;
     if (live) {
+      files['src/calendar.js'] = sources.calendar;
+      files['src/choices.js'] = sources.choices;
       files['src/visitor.js'] = sources.visitor;
       files['src/Bindings.tsx'] = sources.bindings;
     }
@@ -318,7 +329,13 @@ export function generate(p: Project, options: Options, sources: Sources) {
       `export default {\n  base: './',\n  build: { rollupOptions: { input: ${JSON.stringify(entries)} } },\n  server: { proxy: { '/api/': 'http://127.0.0.1:5050' } },\n};\n`;
   } else {
     const api = live
-      ? sources.visitor.replace(/^export /gm, '') + '\n' + sources.staticJS.replace(/^import .*$/m, '')
+      ? sources.calendar.replace(/^export /gm, '') +
+        '\n' +
+        sources.choices.replace(/^export /gm, '') +
+        '\n' +
+        sources.visitor.replace(/^import .*$/m, '').replace(/^export /gm, '') +
+        '\n' +
+        sources.staticJS.replace(/^import .*$/gm, '')
       : '';
     const actions = interactive
       ? sources.motion.replace(/^export /gm, '') + '\nbindInteractions(document.body);\n'

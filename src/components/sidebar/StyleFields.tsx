@@ -1,3 +1,5 @@
+import { openChoices } from '../../export/choices.js';
+import { Choice } from '../common/Choice';
 import { LayoutControls } from './LayoutControls';
 import { useState } from 'react';
 import { AlignLeft, AlignRight, AlignCenter, AlignJustify, RotateCcw, Plus } from 'lucide-react';
@@ -216,6 +218,17 @@ function Field({ k }: { k: Property }) {
               : k === 'boxShadow'
                 ? ['0 6px 24px #0003', 'inset 0 2px 6px #0003']
                 : null;
+  const suggest = (input: HTMLInputElement, key = '') => {
+    if (list)
+      openChoices(
+        input,
+        [...new Set(list)].map((value) => ({ label: value, value })),
+        val,
+        change,
+        key,
+        true,
+      );
+  };
   const numeric =
     /^(width|height|minWidth|maxWidth|minHeight|maxHeight|fontSize|gap|top|left|right|bottom|flexBasis|letterSpacing)$/.test(
       k,
@@ -224,7 +237,7 @@ function Field({ k }: { k: Property }) {
   return (
     <div className="field">
       <span
-        title={
+        data-tip={
           k +
           ' · ' +
           (own
@@ -238,7 +251,13 @@ function Field({ k }: { k: Property }) {
         {title}
       </span>
       <div className="control">
-        {isColor && <ColorPickerInput value={val} onChange={change} />}
+        {isColor && (
+          <ColorPickerInput
+            label={m.t('Pick color · ', 'Выбор цвета · ') + title}
+            value={val}
+            onChange={change}
+          />
+        )}
         {k === 'textAlign' ? (
           ['left', 'center', 'right', 'justify'].map((align, i) => {
             const Icon = [AlignLeft, AlignCenter, AlignRight, AlignJustify][i];
@@ -254,25 +273,34 @@ function Field({ k }: { k: Property }) {
             );
           })
         ) : options[k] ? (
-          <select aria-label={title} value={val} onChange={(e) => change(e.target.value)}>
+          <Choice aria-label={title} value={val} onChange={(next) => change(next)}>
             <option value="">—</option>
             {Array.from(new Set([...(options[k]?.split(' ') ?? []), ...(val ? [val] : [])])).map((option) => (
               <option key={option} value={option}>
                 {m.t(option, choices[option] ?? option)}
               </option>
             ))}
-          </select>
+          </Choice>
         ) : (
           <>
             <input
               aria-label={title}
-              list={list ? k : undefined}
+              autoComplete="off"
+              role={list ? 'combobox' : undefined}
+              aria-autocomplete={list ? 'list' : undefined}
+              aria-expanded={list ? false : undefined}
+              onClick={(e) => suggest(e.currentTarget)}
               value={val}
               placeholder={
                 k === 'backgroundImage' ? m.t(hints[k]!, 'url(…) или градиент') : (hints[k] ?? '—')
               }
               onChange={(e) => change(e.target.value)}
               onKeyDown={(e) => {
+                if (list && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+                  e.preventDefault();
+                  suggest(e.currentTarget, e.key);
+                  return;
+                }
                 if (number && ['ArrowUp', 'ArrowDown'].includes(e.key)) {
                   e.preventDefault();
                   change(
@@ -286,21 +314,13 @@ function Field({ k }: { k: Property }) {
                 if (numeric && /^-?\d+(\.\d+)?$/.test(e.target.value)) change(e.target.value + 'px');
               }}
             />
-            {list && (
-              <datalist id={k}>
-                {list.map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </datalist>
-            )}
+
             {numeric && (
-              <select
+              <Choice
                 className="units"
                 aria-label={title + m.t(' unit', ' · единица измерения')}
                 value={number?.[2] ?? ''}
-                onChange={(e) =>
-                  change((units.indexOf(e.target.value) < 6 ? (number?.[1] ?? '0') : '') + e.target.value)
-                }
+                onChange={(next) => change((units.indexOf(next) < 6 ? (number?.[1] ?? '0') : '') + next)}
               >
                 <option value="" disabled>
                   ±
@@ -308,14 +328,14 @@ function Field({ k }: { k: Property }) {
                 {units.map((u) => (
                   <option key={u}>{u}</option>
                 ))}
-              </select>
+              </Choice>
             )}
           </>
         )}
       </div>
       <button
         className="reset"
-        title={m.t('Reset ', 'Сбросить ') + title}
+        aria-label={m.t('Reset ', 'Сбросить ') + title}
         disabled={!own}
         onClick={() => change('')}
       >
@@ -516,15 +536,19 @@ function Gradient() {
       <summary>{t('Gradient layer', 'Слой градиента')}</summary>
       <div className="fields">
         <div className="row">
-          <ColorPickerInput value={start} onChange={a} />
+          <ColorPickerInput label={t('Start color', 'Начальный цвет')} value={start} onChange={a} />
           <div className="spacer" style={{ height: 24, backgroundImage: gradient }} />
-          <ColorPickerInput value={end} onChange={b} />
+          <ColorPickerInput label={t('End color', 'Конечный цвет')} value={end} onChange={b} />
         </div>
         <div className="row">
-          <select onChange={(e) => set(e.target.selectedIndex === 1)}>
-            <option>{t('Linear', 'Линейный')}</option>
-            <option>{t('Radial', 'Радиальный')}</option>
-          </select>
+          <Choice
+            value={radial ? 'radial' : 'linear'}
+            aria-label={t('Gradient type', 'Вид градиента')}
+            onChange={(next) => set(next === 'radial')}
+          >
+            <option value="linear">{t('Linear', 'Линейный')}</option>
+            <option value="radial">{t('Radial', 'Радиальный')}</option>
+          </Choice>
           {!radial && <input type="number" value={angle} onChange={(e) => turn(e.target.value)} />}
         </div>
         <Button

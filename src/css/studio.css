@@ -207,11 +207,11 @@
 .dark .panel .field .inherited {
   color: #edaf74;
 }
-.panel .section :is(input, textarea, select):not([type='checkbox'], [type='range'], [type='color']) {
+.panel .section :is(input, textarea, .pk-choice):not([type='checkbox'], [type='range'], [type='color']) {
   border-color: transparent;
   border-radius: 7px;
 }
-.panel .section :is(input, textarea, select):hover {
+.panel .section :is(input, textarea, .pk-choice):hover {
   border-color: var(--line);
 }
 .panel .section textarea {

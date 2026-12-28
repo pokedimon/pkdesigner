@@ -1,3 +1,5 @@
+import { useConfirm } from '../../context/confirmation';
+import { Choice } from '../common/Choice';
 import { useEffect, useState } from 'react';
 import {
   ArrowDown,
@@ -39,6 +41,7 @@ type Props = {
 };
 const limit = 15;
 export function TableView(props: Props) {
+  const ask = useConfirm();
   const { auth, table, tab, setTab, refresh, revision } = props;
   const { t } = useEditor();
   const [dialog, show] = useState<'schema' | 'new' | Row>();
@@ -77,11 +80,20 @@ export function TableView(props: Props) {
   const close = () => show(undefined);
   async function erase(row?: Row) {
     if (
-      !confirm(
-        row
-          ? t('Delete this record?', 'Удалить запись?')
-          : t('Delete the entire table and its records?', 'Удалить таблицу и все записи?'),
-      )
+      !(await ask({
+        title: row ? t('Delete record?', 'Удалить запись?') : t('Delete table?', 'Удалить таблицу?'),
+        detail: row
+          ? t(
+              'Record #' + row.id + ' in “' + table.name + '” will be permanently deleted.',
+              'Запись №' + row.id + ' из таблицы «' + table.name + '» будет удалена навсегда.',
+            )
+          : t(
+              'The table “' + table.name + '” and all its records will be permanently deleted.',
+              'Таблица «' + table.name + '» и все её записи будут удалены навсегда.',
+            ),
+        action: row ? t('Delete record', 'Удалить запись') : t('Delete table', 'Удалить таблицу'),
+        danger: true,
+      }))
     )
       return;
     try {
@@ -175,7 +187,7 @@ export function TableView(props: Props) {
                 {data?.items.map((r) => (
                   <tr key={r.id}>
                     {['id', ...table.fields.map((f) => f.name)].map((k) => (
-                      <td key={k} title={String(r[k])}>
+                      <td key={k} data-tip={String(r[k])}>
                         {r[k] === null ? <small>NULL</small> : String(r[k])}
                       </td>
                     ))}
@@ -280,6 +292,7 @@ export function TableView(props: Props) {
   );
 }
 function Api({ auth, site, table, refresh }: Props) {
+  const ask = useConfirm();
   const { t } = useEditor();
   const [method, choose] = useState('GET');
   const [id, setId] = useState('');
@@ -309,14 +322,27 @@ function Api({ auth, site, table, refresh }: Props) {
   async function grant(key: 'readable' | 'writable') {
     if (
       !table[key] &&
-      !confirm(
-        key === 'readable'
-          ? t(
-              'Anyone with the URL can read all records. Continue?',
-              'Все записи будут доступны по ссылке. Продолжить?',
-            )
-          : t('Allow anyone to submit records?', 'Разрешить всем отправлять записи?'),
-      )
+      !(await ask({
+        title:
+          key === 'readable'
+            ? t('Allow public reading?', 'Разрешить публичное чтение?')
+            : t('Allow public submissions?', 'Разрешить приём записей?'),
+        detail:
+          key === 'readable'
+            ? t(
+                'Anyone with the URL can read every column and record in “' +
+                  table.name +
+                  '”, including filtered records.',
+                'По ссылке будут доступны все колонки и записи таблицы «' +
+                  table.name +
+                  '», включая скрытые фильтрами.',
+              )
+            : t(
+                'Anyone with the URL can add records to “' + table.name + '”.',
+                'Любой человек со ссылкой сможет добавлять записи в таблицу «' + table.name + '».',
+              ),
+        action: key === 'readable' ? t('Allow GET', 'Разрешить GET') : t('Allow POST', 'Разрешить POST'),
+      }))
     )
       return;
     set(true);
@@ -332,7 +358,14 @@ function Api({ auth, site, table, refresh }: Props) {
   async function run() {
     if (
       method !== 'GET' &&
-      !confirm(t('Run this request on the live table?', 'Выполнить запрос на реальной таблице?'))
+      !(await ask({
+        title: t('Send request?', 'Отправить запрос?'),
+        detail: t(
+          'This POST request will create a real record in “' + table.name + '”.',
+          'Запрос POST создаст настоящую запись в таблице «' + table.name + '».',
+        ),
+        action: t('Send POST', 'Отправить POST'),
+      }))
     )
       return;
     set(true);
@@ -374,16 +407,17 @@ function Api({ auth, site, table, refresh }: Props) {
       {!site.enabled && <p className="danger">{t('API paused', 'API на паузе')}</p>}
       <h2>{t('Test as visitor', 'Проверить от имени посетителя')}</h2>
       <div className="row">
-        <select
+        <Choice
+          aria-label={t('Request method', 'Метод запроса')}
           value={method}
-          onChange={(e) => {
-            choose(e.target.value);
+          onChange={(next) => {
+            choose(next);
             display('');
           }}
         >
           <option>GET</option>
           <option>POST</option>
-        </select>
+        </Choice>
         {method === 'GET' && (
           <input
             aria-label={t('Record ID', 'ID записи')}

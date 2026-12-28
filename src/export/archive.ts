@@ -1,3 +1,7 @@
+import calendar from './calendar.js?raw';
+import calendarCSS from './calendar.css?raw';
+import choices from './choices.js?raw';
+import choiceCSS from './choices.css?raw';
 import listCSS from './lists.css?raw';
 import motion from './motion.js?raw';
 import { strToU8, zipSync, type Zippable } from 'fflate';
@@ -21,7 +25,17 @@ const urls = import.meta.glob<string>(
 
 export function buildSite(project: Project, options: Options) {
   const fonts = (inter + '\n' + serif).replaceAll('./files/', 'media/');
-  const site = generate(project, options, { visitor, staticJS, bindings, fonts, motion, listCSS });
+  const site = generate(project, options, {
+    visitor,
+    staticJS,
+    bindings,
+    fonts,
+    motion,
+    choices,
+    calendar,
+    calendarCSS,
+    listCSS: listCSS + choiceCSS,
+  });
   const prefix = options.format === 'react' ? 'public/' : '';
   const resources = new Map<string, string>();
   for (const [source, path] of site.assets) resources.set(prefix + path, source);

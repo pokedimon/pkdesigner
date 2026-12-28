@@ -127,7 +127,7 @@
 .kitCard .thumb + .row {
   border-top: 1px solid var(--line);
 }
-.kitColor input[type='color'] {
+.kitColor .swatch {
   width: 27px;
   height: 27px;
   cursor: pointer;

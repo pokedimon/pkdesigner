@@ -1,3 +1,4 @@
+import { choose } from './choices';
 import { test, expect } from '@playwright/test';
 
 test.beforeEach(async ({ page }) => {
@@ -5,21 +6,21 @@ test.beforeEach(async ({ page }) => {
     throw err;
   });
   await page.goto('/');
-  await page.getByTitle('Interactions', { exact: true }).click();
+  await page.getByLabel('Interactions', { exact: true }).click();
 });
 
 test('configure a click, save it and toggle a layer in preview with mouse and keyboard', async ({ page }) => {
   const title = page.locator('.frame h1');
   const description = page.locator('.frame section p').first();
-  await page.getByLabel('Click action').selectOption('toggle');
-  await page.getByLabel('Target layer').selectOption({ label: 'Hero section / Description' });
+  await choose(page.getByLabel('Click action'), 'toggle');
+  await choose(page.getByLabel('Target layer'), { label: 'Hero section / Description' });
   await page.getByLabel('Hide target initially').check();
   await page.getByText('Rise', { exact: true }).click();
-  await page.getByLabel('Animation trigger').selectOption('click');
+  await choose(page.getByLabel('Animation trigger'), 'click');
   await expect(description).toBeVisible();
   await expect(page.locator('.save')).toHaveText('Saved');
   await page.reload();
-  await page.getByTitle('Live Preview').click();
+  await page.getByLabel('Live Preview', { exact: true }).click();
   await expect(description).toBeHidden();
   await expect(title).toHaveAttribute('aria-expanded', 'false');
   await title.click();
@@ -27,10 +28,10 @@ test('configure a click, save it and toggle a layer in preview with mouse and ke
   expect(await title.evaluate((el) => el.getAnimations().length)).toBe(1);
   await title.press('Enter');
   await expect(description).toBeHidden();
-  await page.getByTitle('Exit Preview').click();
+  await page.getByLabel('Exit Preview', { exact: true }).click();
   await expect(description).toBeVisible();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.getByTitle('Live Preview').click();
+  await page.getByLabel('Live Preview', { exact: true }).click();
   await expect(description).toBeHidden();
   await title.press('Space');
   await expect(description).toBeVisible();
@@ -41,17 +42,17 @@ test('time and preview an effect, then trigger it from another layer', async ({ 
   const title = page.locator('.frame h1');
   const description = page.locator('.frame section p').first();
   await page.getByText('Pulse', { exact: true }).click();
-  await page.getByLabel('Animation trigger').selectOption('manual');
+  await choose(page.getByLabel('Animation trigger'), 'manual');
   const duration = page.getByLabel('Duration', { exact: true });
   await duration.fill('2400');
   await duration.press('Enter');
   await page.getByText('Play effect').click();
   expect(await title.evaluate((el) => el.getAnimations()[0]?.effect?.getTiming().duration)).toBe(2400);
   await description.click();
-  await page.getByTitle('Interactions', { exact: true }).click();
-  await page.getByLabel('Click action').selectOption('animate');
-  await page.getByLabel('Target layer').selectOption({ label: 'Hero section / Hero heading' });
-  await page.getByTitle('Live Preview').click();
+  await page.getByLabel('Interactions', { exact: true }).click();
+  await choose(page.getByLabel('Click action'), 'animate');
+  await choose(page.getByLabel('Target layer'), { label: 'Hero section / Hero heading' });
+  await page.getByLabel('Live Preview', { exact: true }).click();
   expect(await title.evaluate((el) => el.getAnimations().length)).toBe(0);
   await description.click();
   expect(await title.evaluate((el) => el.getAnimations()[0]?.effect?.getTiming().duration)).toBe(2400);
@@ -60,20 +61,20 @@ test('time and preview an effect, then trigger it from another layer', async ({ 
 test('jump from an export warning to interactions, fix the action and check the Russian UI', async ({
   page,
 }) => {
-  await page.getByLabel('Click action').selectOption('scroll');
-  await page.getByTitle('Code & export').click();
+  await choose(page.getByLabel('Click action'), 'scroll');
+  await page.getByLabel('Code & export', { exact: true }).click();
   await page.getByText('Check before export', { exact: false }).click();
   await page.getByText('Action target is missing or hidden', { exact: false }).click();
-  await page.getByLabel('Target layer').selectOption({ label: 'Hero section / Description' });
-  await page.getByTitle('Code & export').click();
+  await choose(page.getByLabel('Target layer'), { label: 'Hero section / Description' });
+  await page.getByLabel('Code & export', { exact: true }).click();
   await expect(page.locator('dialog pre')).toContainText('data-pk-action="scroll"');
   await expect(page.getByText('Check before export', { exact: false })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByTitle('Language').click();
+  await page.getByLabel('Language', { exact: true }).click();
   await page.getByText('Плавно', { exact: true }).click();
-  await page.getByLabel('Запуск анимации').selectOption('view');
+  await choose(page.getByLabel('Запуск анимации'), 'view');
   await page.getByLabel('Повторять при появлении').check();
-  await page.getByTitle('Предпросмотр', { exact: true }).click();
+  await page.getByLabel('Предпросмотр', { exact: true }).click();
   await expect(page.locator('.frame h1')).toHaveAttribute('data-pk-repeat', '');
   await expect(page.locator('.frame h1')).not.toHaveAttribute('data-pk-wait');
 });
@@ -81,14 +82,14 @@ test('jump from an export warning to interactions, fix the action and check the 
 test('hover on a headline and scroll to the footer on click', async ({ page }) => {
   const title = page.locator('.frame h1');
   const footer = page.locator('.frame footer');
-  await page.getByLabel('Click action').selectOption('scroll');
-  await page.getByLabel('Target layer').selectOption({ label: 'Footer' });
+  await choose(page.getByLabel('Click action'), 'scroll');
+  await choose(page.getByLabel('Target layer'), { label: 'Footer' });
   await page.getByText('Pulse', { exact: true }).click();
-  await page.getByLabel('Animation trigger').selectOption('hover');
+  await choose(page.getByLabel('Animation trigger'), 'hover');
   const duration = page.getByLabel('Duration', { exact: true });
   await duration.fill('2400');
   await duration.press('Enter');
-  await page.getByTitle('Live Preview').click();
+  await page.getByLabel('Live Preview', { exact: true }).click();
   await expect(footer).not.toBeInViewport();
   await title.hover();
   expect(await title.evaluate((el) => el.getAnimations().length)).toBe(1);
@@ -99,26 +100,26 @@ test('hover on a headline and scroll to the footer on click', async ({ page }) =
 test('reorder steps and restart a delayed action on a second click', async ({ page }) => {
   const action = page.getByLabel('Click action');
   const target = page.getByLabel('Target layer');
-  await action.selectOption('show');
-  await target.selectOption({ label: 'Hero section / Description' });
+  await choose(action, 'show');
+  await choose(target, { label: 'Hero section / Description' });
   await page.getByLabel('Hide target initially').check();
   await page.getByText('Add step', { exact: true }).click();
-  await action.selectOption('hide');
-  await target.selectOption({ label: 'Hero section / Description' });
+  await choose(action, 'hide');
+  await choose(target, { label: 'Hero section / Description' });
   const wait = page.getByLabel('Wait before step');
   await wait.fill('2000');
   await wait.press('Enter');
-  await page.getByTitle('Move step up').click();
+  await page.getByLabel('Move step up', { exact: true }).click();
   await expect(page.locator('.stepList button').first()).toContainText('Hide');
-  await page.getByTitle('Move step down').click();
+  await page.getByLabel('Move step down', { exact: true }).click();
   await expect(page.locator('.stepList button').first()).toContainText('Show');
-  await page.getByTitle('Remove step').click();
-  await expect(action).toHaveValue('show');
-  await page.getByTitle('Undo (Ctrl+Z)').click();
+  await page.getByLabel('Remove step', { exact: true }).click();
+  await expect(action).toHaveAttribute('value', 'show');
+  await page.getByLabel('Undo (Ctrl+Z)', { exact: true }).click();
   await expect(page.locator('.stepList button')).toHaveCount(2);
   await expect(page.locator('.save')).toHaveText('Saved');
   await page.reload();
-  await page.getByTitle('Live Preview').click();
+  await page.getByLabel('Live Preview', { exact: true }).click();
   const heading = page.locator('.frame h1'),
     text = page.locator('.frame section p').first();
   await expect(text).toBeHidden();
@@ -138,14 +139,16 @@ test('reorder steps and restart a delayed action on a second click', async ({ pa
 test('one layer has distinct hover and click animations', async ({ page }) => {
   await page.getByText('Pulse', { exact: true }).click();
   const trigger = page.getByLabel('Animation trigger');
-  await trigger.selectOption('hover');
+  await choose(trigger, 'hover');
   await page.getByText('Add animation', { exact: true }).click();
-  await expect(trigger.locator('[value=hover]')).toBeDisabled();
+  await trigger.click();
+  await expect(page.getByRole('option', { name: 'Hover', exact: true })).toBeDisabled();
+  await page.keyboard.press('Escape');
   await page.getByText('Zoom', { exact: true }).click();
   const duration = page.getByLabel('Duration', { exact: true });
   await duration.fill('2300');
   await duration.press('Enter');
-  await page.getByTitle('Live Preview').click();
+  await page.getByLabel('Live Preview', { exact: true }).click();
   const title = page.locator('.frame h1');
   const timing = () => title.evaluate((el) => el.getAnimations()[0]?.effect?.getTiming().duration);
   await title.hover();

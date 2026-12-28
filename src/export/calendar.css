@@ -1,0 +1,72 @@
+.pk-calendar {
+  margin: auto;
+  width: min(340px, 94vw);
+  background: var(--bg, #fff);
+  color: var(--text, #1c2030);
+  border: 1px solid var(--line, #e4e6ed);
+  box-shadow: 0 20px 60px #0f142940;
+  border-radius: 16px;
+  padding: 0;
+  font:
+    500 14px/1.35 'Inter Variable',
+    sans-serif;
+}
+.pk-calendar::backdrop {
+  background: #0d10296b;
+  backdrop-filter: blur(4px);
+}
+.pk-calendar > div {
+  padding: 16px;
+}
+.pk-calendar header,
+.pk-calendar footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.pk-calendar header button {
+  font-size: 22px;
+}
+.pk-calendar strong {
+  text-transform: capitalize;
+}
+.pk-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin: 12px 0;
+}
+.pk-calendar button,
+.pk-days span {
+  padding: 6px;
+  min-height: 34px;
+  text-align: center;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pk-days span {
+  color: var(--muted, #657087);
+  font-size: 12px;
+  cursor: default;
+}
+.pk-calendar button:hover {
+  background: var(--tint, #eeefff);
+  color: var(--blue, #5148dc);
+}
+.pk-calendar button[aria-current] {
+  border: 1px solid var(--blue, #5148dc);
+}
+.pk-calendar button[aria-pressed='true'] {
+  background: #5148dc;
+  color: white;
+}
+.pk-calendar button:focus-visible {
+  outline: 2px solid var(--blue, #5148dc);
+  outline-offset: 1px;
+}
+.pk-calendar footer {
+  border-top: 1px solid var(--line, #e4e6ed);
+  padding-top: 10px;
+  font-size: 13px;
+  color: var(--blue, #5148dc);
+}

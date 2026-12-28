@@ -1,0 +1,78 @@
+dialog:has(.paletteForm) {
+  width: min(360px, 94vw);
+}
+.paletteForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 15px;
+}
+.colorArea {
+  height: min(185px, 28vh);
+  border-radius: 10px;
+  position: relative;
+  cursor: crosshair;
+  touch-action: none;
+  background-image: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent);
+  box-shadow: inset 0 0 0 1px #0001;
+}
+.colorArea i {
+  position: absolute;
+  width: 15px;
+  height: 15px;
+  border: 2px solid white;
+  box-shadow: 0 1px 5px #0009;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.dialogBody .paletteForm .hueSlider {
+  appearance: none;
+  height: 13px;
+  min-height: 0;
+  padding: 0;
+  cursor: pointer;
+  background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  accent-color: white;
+}
+.hueSlider::-webkit-slider-thumb {
+  appearance: none;
+  background: transparent;
+  border: 3px solid white;
+  box-shadow: 0 1px 4px #0008;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+}
+.colorPair {
+  display: flex;
+  flex: none;
+  width: 60px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+}
+.colorPair span {
+  flex: 1;
+}
+.colorValues input {
+  font-family: monospace;
+  text-transform: uppercase;
+}
+.paletteColors {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 9px;
+  max-height: 120px;
+  overflow: auto;
+  padding: 3px;
+}
+.paletteColors button {
+  height: 30px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 1px #0002;
+}
+.paletteColors button[aria-pressed='true'] {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}

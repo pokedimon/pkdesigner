@@ -1,3 +1,4 @@
+import { choose } from './choices';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { unzipSync, strFromU8 } from 'fflate';
@@ -29,13 +30,13 @@ test('float, restore, collapse and dock the workspace', async ({ page }) => {
   await page.reload();
   await expect(panel).toHaveCSS('position', 'fixed');
   expect((await panel.boundingBox())!.x).toBeCloseTo(box!.x);
-  await page.getByTitle('Collapse workspace').click();
+  await page.getByLabel('Collapse workspace', { exact: true }).click();
   await expect(panel).toHaveCount(0);
-  await page.getByTitle('Show layers').click();
-  await page.getByTitle('Dock panel').click();
+  await page.getByLabel('Show layers', { exact: true }).click();
+  await page.getByLabel('Dock panel', { exact: true }).click();
   await expect(panel).toHaveCSS('position', 'relative');
-  await page.getByTitle('Collapse inspector').click();
-  await page.getByTitle('Show properties').click();
+  await page.getByLabel('Collapse inspector', { exact: true }).click();
+  await page.getByLabel('Show properties', { exact: true }).click();
   await expect(page.getByLabel('Text content')).toBeVisible();
 });
 
@@ -44,40 +45,40 @@ test('edit Flex and Grid visually at separate breakpoints and keep CSS values in
 }) => {
   const section = page.locator('.paper > section').first();
   await page.locator('.layer').getByText('Hero section').click();
-  await page.getByTitle('Reverse row', { exact: true }).click();
-  await page.getByTitle('Top · Left').click();
+  await page.getByLabel('Reverse row', { exact: true }).click();
+  await page.getByLabel('Top · Left', { exact: true }).click();
   await expect(section).toHaveCSS('flex-direction', 'row-reverse');
   await expect(section).toHaveCSS('justify-content', 'flex-end');
   await expect(section).toHaveCSS('align-items', 'start');
-  await page.getByTitle('Mobile', { exact: true }).click();
-  await page.getByTitle('Language').click();
+  await page.getByLabel('Mobile', { exact: true }).click();
+  await page.getByLabel('Language', { exact: true }).click();
   await page.locator('.layoutControls').getByText('Сетка', { exact: true }).click();
-  await expect(page.getByLabel('Тип', { exact: true })).toHaveValue('grid');
-  await page.getByTitle('Добавить столбец').click();
-  await page.getByTitle('Добавить строку').click();
+  await expect(page.getByLabel('Тип', { exact: true })).toHaveAttribute('value', 'grid');
+  await page.getByLabel('Добавить столбец', { exact: true }).click();
+  await page.getByLabel('Добавить строку', { exact: true }).click();
   await expect(page.locator('.gridMap span')).toHaveCount(6);
   await expect(page.getByLabel('Столбцы', { exact: true })).toHaveValue('repeat(3, minmax(0, 1fr))');
   await expect(section).toHaveCSS('display', 'grid');
-  await page.getByTitle('Компьютер', { exact: true }).click();
+  await page.getByLabel('Компьютер', { exact: true }).click();
   await expect(section).toHaveCSS('display', 'flex');
-  await page.getByLabel('Состояние', { exact: true }).selectOption({ label: 'Наведение' });
-  await expect(page.getByLabel('Состояние', { exact: true })).toHaveValue('Hover');
+  await choose(page.getByLabel('Состояние', { exact: true }), { label: 'Наведение' });
+  await expect(page.getByLabel('Состояние', { exact: true })).toHaveAttribute('value', 'Hover');
 });
 
 test('drag spacing at fit zoom, preserve relative sides and undo each gesture', async ({ page }) => {
   const hero = page.locator('.paper > section').first();
   await page.locator('.layer').getByText('Hero section').click();
-  await page.getByTitle('Edit spacing').click();
+  await page.getByLabel('Edit spacing', { exact: true }).click();
   await expect(page.locator('.spaceHandle')).toHaveCount(8);
   await drag(page, page.getByRole('button', { name: 'Padding top', exact: true }), 0, 20);
   expect(await hero.evaluate((e) => parseFloat(getComputedStyle(e).paddingTop))).toBeGreaterThan(88);
   await expect(hero).toHaveCSS('padding-bottom', '68px');
   expect(await hero.evaluate((e) => (e as HTMLElement).style.paddingRight)).toBe('5%');
-  await page.getByTitle('Undo (Ctrl+Z)').click();
+  await page.getByLabel('Undo (Ctrl+Z)', { exact: true }).click();
   await expect(hero).toHaveCSS('padding-top', '68px');
   await drag(page, page.locator('.gapHandle'), 0, 12);
   await expect(hero).toHaveCSS('gap', /^\d+px$/);
-  await page.getByTitle('Edit spacing').click();
+  await page.getByLabel('Edit spacing', { exact: true }).click();
   await page.keyboard.down('Alt');
   await drag(page, page.getByRole('button', { name: 'Margin left', exact: true }), -8, 0);
   await page.keyboard.up('Alt');
@@ -86,7 +87,7 @@ test('drag spacing at fit zoom, preserve relative sides and undo each gesture', 
 });
 
 test('show and clear snap guides during resize', async ({ page }) => {
-  await page.getByTitle('Grid & rulers').click();
+  await page.getByLabel('Grid & rulers', { exact: true }).click();
   const box = (await page.locator('.handle.r').boundingBox())!;
   const section = (await page.locator('.paper > section').first().boundingBox())!;
   await page.mouse.move(box.x + 4, box.y + 4);
@@ -101,29 +102,29 @@ test('show and clear snap guides during resize', async ({ page }) => {
 });
 
 test('batch uploads, search, rename, reuse, remove and export images', async ({ page }) => {
-  await page.getByTitle('Assets', { exact: true }).click();
+  await page.getByLabel('Assets', { exact: true }).click();
   const images = page.locator('.assetImage');
   await expect(images).toHaveCount(4);
   await page.getByLabel('Upload images').setInputFiles(['public/images/trail.jpg', 'public/images/lake.jpg']);
   await expect(images).toHaveCount(6);
   await page.getByPlaceholder('Search images').fill('trail');
   await expect(images).toHaveCount(1);
-  await page.getByTitle('Rename asset').click();
+  await page.getByLabel('Rename asset', { exact: true }).click();
   await page.locator('dialog input').fill('Trail photo');
   await page.keyboard.press('Enter');
-  await page.getByTitle('Set as background').click();
+  await page.getByLabel('Set as background', { exact: true }).click();
   expect(
     await page
       .locator('.paper h1')
       .evaluate((e) => getComputedStyle(e).backgroundImage.startsWith('url("data:image/')),
   ).toBe(true);
-  await page.getByTitle('Insert image · Trail photo').click();
-  await page.getByTitle('Remove from library').click();
+  await page.getByLabel('Insert image · Trail photo', { exact: true }).click();
+  await page.getByLabel('Remove from library', { exact: true }).click();
   await expect(images).toHaveCount(0);
   await expect(page.locator('.save')).toHaveText('Saved');
   await page.reload();
   await expect(page.locator('.paper img[alt="Trail photo"]')).toHaveAttribute('src', /^data:image\/jpeg/);
-  await page.getByTitle('Code & export').click();
+  await page.getByLabel('Code & export', { exact: true }).click();
   const wait = page.waitForEvent('download');
   await page.getByText('Download ZIP').click();
   const zip = unzipSync(readFileSync(await (await wait).path()));
@@ -135,13 +136,13 @@ test('batch uploads, search, rename, reuse, remove and export images', async ({ 
 
 test('search folded layers and use contextual ordering, visibility and locks', async ({ page }) => {
   const entry = page.locator('.layer').filter({ hasText: 'Hero heading' });
-  await page.getByTitle('Collapse all', { exact: true }).click();
+  await page.getByLabel('Collapse all', { exact: true }).click();
   await expect(entry).toHaveCount(0);
   const search = page.getByPlaceholder('Search layers');
   await search.fill('wild');
   await expect(entry).toBeVisible();
   await search.clear();
-  await page.getByTitle('Expand all', { exact: true }).click();
+  await page.getByLabel('Expand all', { exact: true }).click();
   const menu = page.locator('.popup');
   await entry.click({ button: 'right' });
   await menu.getByText('Move up', { exact: true }).click();
@@ -160,22 +161,22 @@ test('search folded layers and use contextual ordering, visibility and locks', a
 });
 
 test('all workspace tabs are reachable on small screens in Russian', async ({ page }) => {
-  await page.getByTitle('Language').click();
+  await page.getByLabel('Language', { exact: true }).click();
   for (const width of [1200, 800, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
-    if (width === 390) await page.getByTitle('Показать слои').click();
+    if (width === 390) await page.getByLabel('Показать слои', { exact: true }).click();
     const tabs = page.locator('.panel.left .tabs');
     await expect(tabs).toBeVisible();
     expect(await tabs.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
-    await expect(tabs.getByTitle('Ресурсы').locator('svg')).toBeVisible();
+    await expect(tabs.getByLabel('Ресурсы', { exact: true }).locator('svg')).toBeVisible();
   }
-  await page.getByTitle('Ресурсы').click();
+  await page.getByLabel('Ресурсы', { exact: true }).click();
   await expect(page.getByPlaceholder('Найти изображение')).toBeVisible();
 });
 
 test('Russian database forms keep the original column types and localize validation', async ({ page }) => {
-  await page.getByTitle('Language').click();
-  await page.getByTitle('Бэкенд', { exact: true }).click();
+  await page.getByLabel('Language', { exact: true }).click();
+  await page.getByLabel('Бэкенд', { exact: true }).click();
   await page.getByText('Создать бэкенд', { exact: true }).click();
   await page.getByText('Создать таблицу', { exact: true }).click();
   await page.getByLabel('Имя таблицы').fill('trips');
@@ -183,8 +184,8 @@ test('Russian database forms keep the original column types and localize validat
   await page.getByText('Добавить колонку').click();
   await page.getByLabel('Колонка 2').fill('city');
   const type = page.getByLabel('Тип 2');
-  await type.selectOption({ label: 'Число' });
-  await expect(type).toHaveValue('number');
+  await choose(type, { label: 'Число' });
+  await expect(type).toHaveAttribute('value', 'number');
   const save = page.getByRole('button', { name: 'Сохранить', exact: true });
   await save.click();
   await expect(page.locator('dialog')).toContainText('Колонка «city» уже есть');
@@ -195,15 +196,21 @@ test('Russian database forms keep the original column types and localize validat
 
 test('drag an asset onto the leading edge of a reversed Flex row', async ({ page }) => {
   await page.locator('.layer').getByText('Hero section').click();
-  await page.getByTitle('Reverse row', { exact: true }).click();
-  await page.getByTitle('Assets', { exact: true }).click();
+  await page.getByLabel('Reverse row', { exact: true }).click();
+  await page.getByLabel('Assets', { exact: true }).click();
   const heading = page.locator('.paper h1');
-  await page.getByTitle('Insert image · Yosemite').dragTo(heading, { targetPosition: { x: 14, y: 10 } });
+  await page
+    .getByLabel('Insert image · Yosemite', { exact: true })
+    .dragTo(heading, { targetPosition: { x: 14, y: 10 } });
   const image = page.locator('.paper h1 + img');
   await expect(image).toHaveAttribute('src', '/images/alps.jpg');
   await expect(page.locator('[data-drop]')).toHaveCount(0);
-  await page.locator('.assetGrid article').filter({ hasText: 'Algarve' }).getByTitle('Replace image').click();
+  await page
+    .locator('.assetGrid article')
+    .filter({ hasText: 'Algarve' })
+    .getByLabel('Replace image', { exact: true })
+    .click();
   await expect(image).toHaveAttribute('src', '/images/coast.jpg');
-  await page.getByTitle('Undo (Ctrl+Z)').click();
+  await page.getByLabel('Undo (Ctrl+Z)', { exact: true }).click();
   await expect(image).toHaveAttribute('src', '/images/alps.jpg');
 });

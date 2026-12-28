@@ -1,3 +1,4 @@
+import { calendarEvent } from './calendar.js';
 import { Fragment, useEffect, useRef, useState, type ReactNode, type FormEvent } from 'react';
 import { watchRows, sendForm } from './visitor.js';
 
@@ -72,7 +73,14 @@ export function LiveForm({ site, table, children }: Source & { children: ReactNo
     }
   }
   return (
-    <form style={{ display: 'contents' }} onSubmit={submit} aria-busy={busy}>
+    <form
+      noValidate
+      onKeyDownCapture={calendarEvent}
+      onClickCapture={calendarEvent}
+      style={{ display: 'contents' }}
+      onSubmit={submit}
+      aria-busy={busy}
+    >
       {children}
       {error && <span role="alert">{error}</span>}
       {success && <span role="status">{ru() ? 'Отправлено' : 'Submitted'}</span>}

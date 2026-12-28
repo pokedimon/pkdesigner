@@ -1,9 +1,9 @@
-import { useEffect, useRef, type ComponentProps, type ReactNode } from 'react';
+import { useLayoutEffect, useId, useState, useRef, type ComponentProps, type ReactNode } from 'react';
 import { X, ChevronDown, Check, CloudAlert, CloudUpload } from 'lucide-react';
 import type { Translate } from '../../context/useEditor';
 export function Button({ title, children, className = '', ...props }: ComponentProps<'button'>) {
   return (
-    <button type="button" className={'btn ' + className} title={title} aria-label={title} {...props}>
+    <button type="button" className={'btn ' + className} aria-label={title} {...props}>
       {children}
     </button>
   );
@@ -17,29 +17,84 @@ export function Logo() {
     </svg>
   );
 }
-export function Modal({ title, close, children }: { title: string; close: () => void; children: ReactNode }) {
+export function Modal({
+  title,
+  close,
+  children,
+  alert = false,
+}: {
+  title: string;
+  close: () => void;
+  children: ReactNode;
+  alert?: boolean;
+}) {
+  const titleId = useId();
+  const [warning, warn] = useState('');
+  const invalid = useRef<HTMLInputElement | null>(null);
+  const ru = document.documentElement.lang === 'ru';
+  const reset = () => {
+    invalid.current?.removeAttribute('aria-invalid');
+    invalid.current = null;
+    warn('');
+  };
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el = ref.current!;
     el.showModal();
+    el.querySelector<HTMLElement>('[data-initial-focus],input[autofocus]')?.focus();
     return () => el.close();
   }, []);
   return (
     <dialog
       ref={ref}
-      onCancel={close}
+      aria-labelledby={titleId}
+      role={alert ? 'alertdialog' : undefined}
+      aria-describedby={alert ? 'confirmation-detail' : undefined}
+      onCancel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }}
+      onInputCapture={reset}
+      onInvalidCapture={(e) => {
+        e.preventDefault();
+        if (!(e.target instanceof HTMLInputElement) || invalid.current) return;
+        invalid.current = e.target;
+        const field = e.target;
+        field.setAttribute('aria-invalid', 'true');
+        field.focus();
+        const kind = field.validity;
+        warn(
+          kind.valueMissing
+            ? ru
+              ? 'Заполните обязательное поле.'
+              : 'Fill in the required field.'
+            : kind.patternMismatch
+              ? ru
+                ? 'Проверьте формат значения.'
+                : 'Check the required format.'
+              : ru
+                ? 'Проверьте значение поля.'
+                : 'Check the field value.',
+        );
+      }}
       onClick={(e) => {
         if (e.target === ref.current) close();
       }}
     >
       <div className="dialogBody">
         <div className="line">
-          <h2>{title}</h2>
+          <h2 id={titleId}>{title}</h2>
           <Button title={document.documentElement.lang === 'ru' ? 'Закрыть' : 'Close'} onClick={close}>
             <X />
           </Button>
         </div>
         {children}
+        {warning && (
+          <p className="validationNote" role="alert">
+            {warning}
+          </p>
+        )}
       </div>
     </dialog>
   );

@@ -1,3 +1,5 @@
+import { useConfirm } from '../context/confirmation';
+import { Choice } from './common/Choice';
 import { colorVariables } from '../utils/kit';
 import { version } from '../../package.json';
 import { useState, useRef } from 'react';
@@ -39,6 +41,7 @@ export function Dashboard({
     modify,
     add,
   } = store;
+  const ask = useConfirm();
   const [filter, choose] = useState('all'),
     [query, search] = useState(''),
     [sort, order] = useState('updated');
@@ -139,11 +142,21 @@ export function Dashboard({
           </Button>
           <Button
             title={t('Delete', 'Удалить')}
-            onClick={() =>
-              trash
-                ? confirm(t('Delete forever?', 'Удалить навсегда?')) && store.purge(id)
-                : modify(id, { trashed: true })
-            }
+            onClick={async () => {
+              if (!trash) modify(id, { trashed: true });
+              else if (
+                await ask({
+                  title: t('Delete project permanently?', 'Удалить проект навсегда?'),
+                  detail: t(
+                    'The project “' + p.name + '” and its snapshots will be lost.',
+                    'Проект «' + p.name + '» и его снимки будут удалены без возможности восстановления.',
+                  ),
+                  action: t('Delete forever', 'Удалить навсегда'),
+                  danger: true,
+                })
+              )
+                store.purge(id);
+            }}
           >
             <Trash2 />
           </Button>
@@ -221,10 +234,14 @@ export function Dashboard({
             onChange={(e) => search(e.target.value)}
           />
           {filter !== 'recent' && (
-            <select value={sort} onChange={(e) => order(e.target.value)}>
+            <Choice
+              aria-label={t('Project order', 'Сортировка проектов')}
+              value={sort}
+              onChange={(next) => order(next)}
+            >
               <option value="updated">{t('Last edited', 'По дате')}</option>
               <option value="name">{t('Name', 'По имени')}</option>
-            </select>
+            </Choice>
           )}
         </div>
         <div className="cards">{(filter === 'recent' ? list.slice(0, 8) : list).map(card)}</div>

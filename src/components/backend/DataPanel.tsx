@@ -1,3 +1,4 @@
+import { Choice } from '../common/Choice';
 import { ListSettings } from './ListSettings';
 import { useEffect, useState } from 'react';
 import { Database, Link2Off } from 'lucide-react';
@@ -110,16 +111,16 @@ export default function DataPanel() {
           ) : (
             <label>
               {t('Table', 'Таблица')}
-              <select
+              <Choice
                 aria-label={t('Source table', 'Таблица данных')}
                 value={table?.name ?? ''}
-                onChange={(e) => choose(e.target.value)}
+                onChange={(next) => choose(next)}
               >
                 {!table && <option value="">—</option>}
                 {site.tables.map((x) => (
                   <option key={x.name}>{x.name}</option>
                 ))}
-              </select>
+              </Choice>
             </label>
           )}
           {!table ? (
@@ -136,16 +137,16 @@ export default function DataPanel() {
                   </p>
                 ) : (
                   <>
-                    <select
+                    <Choice
                       aria-label={t('Binding type', 'Тип привязки')}
                       value={mode}
-                      onChange={(e) => select(e.target.value)}
+                      onChange={(next) => select(next)}
                     >
                       <option value="list">
                         {t('Repeat for each record', 'Повторять для каждой записи')}
                       </option>
                       <option value="form">{t('Submit a form', 'Отправлять форму')}</option>
-                    </select>
+                    </Choice>
                     {b?.kind === 'list' && mode === 'list' && b.table === table.name && (
                       <ListSettings binding={b} table={table} />
                     )}
@@ -178,11 +179,11 @@ export default function DataPanel() {
                 parent?.kind === 'form' ? (
                   <label>
                     {t('Submit to column', 'Записывать в колонку')}
-                    <select
+                    <Choice
                       aria-label={t('Form column', 'Поле формы')}
                       value={b?.kind === 'input' ? b.field : ''}
-                      onChange={(e) => {
-                        const field = table.fields.find((f) => f.name === e.target.value);
+                      onChange={(next) => {
+                        const field = table.fields.find((f) => f.name === next);
                         bind(field ? input(field) : undefined);
                       }}
                     >
@@ -190,7 +191,7 @@ export default function DataPanel() {
                       {table.fields.map((f) => (
                         <option key={f.name}>{f.name}</option>
                       ))}
-                    </select>
+                    </Choice>
                   </label>
                 ) : (
                   <small>
@@ -213,13 +214,13 @@ export default function DataPanel() {
                     {n.tag === 'img'
                       ? t('Image URL', 'Адрес изображения')
                       : t('Text column', 'Колонка текста')}
-                    <select
+                    <Choice
                       aria-label={t('Source column', 'Поле данных')}
                       value={
                         b?.kind === 'field' || (b?.kind === 'record' && b.table === table.name) ? b.field : ''
                       }
-                      onChange={(e) => {
-                        const field = e.target.value;
+                      onChange={(next) => {
+                        const field = next;
                         bind(
                           !field
                             ? undefined
@@ -233,7 +234,7 @@ export default function DataPanel() {
                       {names.map((name) => (
                         <option key={name}>{name}</option>
                       ))}
-                    </select>
+                    </Choice>
                   </label>
                   {!parent && b?.kind === 'record' && b.table === table.name && (
                     <label>

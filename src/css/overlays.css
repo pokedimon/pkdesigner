@@ -1,0 +1,155 @@
+.pk-choice:not(.units) {
+  padding-right: 28px !important;
+}
+.panel .control .pk-choice.units {
+  flex: 0 0 38px;
+  padding-right: 13px !important;
+}
+.pk-choice.units::after {
+  right: 5px;
+  width: 5px;
+  height: 5px;
+}
+.pk-choice [hidden] {
+  display: none;
+}
+.panel input[aria-autocomplete='list'] {
+  cursor: text;
+}
+dialog {
+  padding: 0;
+  box-shadow:
+    0 28px 80px #0f142940,
+    0 5px 15px #10142c10;
+  border-radius: 16px;
+}
+dialog::backdrop {
+  background: #0d10296b;
+  backdrop-filter: blur(4px);
+}
+.dialogBody > .line:first-child {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.dialogBody > .line:first-child > .btn {
+  border-radius: 8px;
+  background: var(--soft);
+  color: var(--muted);
+}
+.dialogBody > .line:first-child > .btn:hover {
+  color: var(--text);
+  background: var(--line);
+}
+.dialogBody > .line:first-child > h2 {
+  overflow-wrap: anywhere;
+  letter-spacing: -0.3px;
+}
+.dark .pk-options {
+  box-shadow:
+    0 4px 12px #0003,
+    0 16px 46px #0005;
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: pkFade 0.14s ease-out;
+  }
+  @keyframes pkFade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+dialog[role='alertdialog'] {
+  width: min(418px, 94vw);
+}
+.confirmDetail {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+  padding-block: 4px 10px;
+}
+.confirmDetail > div {
+  width: 42px;
+  height: 42px;
+  background: var(--tint);
+  color: var(--blue);
+  display: grid;
+  place-items: center;
+  border-radius: 13px;
+}
+.confirmDetail.risky > div {
+  background: #fff0ee;
+  color: #c63c33;
+}
+.dark .confirmDetail.risky > div {
+  background: #4b292e;
+  color: #ff958d;
+}
+.confirmDetail svg.lucide {
+  width: 22px;
+  height: 22px;
+}
+.confirmDetail p {
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.confirmActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.confirmActions .btn {
+  padding: 8px 14px;
+  min-height: 36px;
+  border-radius: 8px;
+}
+.confirmActions .btn:first-child {
+  background: var(--soft);
+  border: 1px solid var(--line);
+}
+.confirmActions .btn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.confirmActions .destructive {
+  color: white;
+  background: #c23632;
+}
+.confirmActions .destructive:hover {
+  color: white;
+  background: #aa2c27;
+}
+.validationNote {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #d744411a;
+  color: #ba3031;
+}
+.dark .validationNote {
+  color: #ff9797;
+}
+.dialogBody input[aria-invalid='true'] {
+  outline: 1px solid #d74441;
+  box-shadow: none;
+}
+
+.pk-tip {
+  position: fixed;
+  pointer-events: none;
+  z-index: 2147483641;
+  max-width: min(275px, 95vw);
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+  border-radius: 7px;
+  background: var(--text);
+  color: var(--bg);
+  box-shadow: 0 3px 12px #11172c26;
+  font:
+    500 12px/1.45 'Inter Variable',
+    sans-serif;
+}

@@ -227,7 +227,7 @@
   padding-top: 20px;
   margin-top: 8px;
 }
-.apiPanel :is(input:not([type='checkbox']), select, textarea, code, pre) {
+.apiPanel :is(input:not([type='checkbox']), .pk-choice, textarea, code, pre) {
   background: var(--soft);
   border: 1px solid var(--line);
   padding: 9px 12px;

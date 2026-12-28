@@ -94,6 +94,13 @@ const attributes = z.strictObject({
 });
 const layer = z.partialRecord(z.enum(states), styles);
 const column = z.string().regex(/^[a-z][a-z0-9_]{0,47}$/);
+export const filterLimit = 6;
+const condition = z.strictObject({
+  field: column,
+  op: z.enum(['eq', 'ne', 'gte', 'lte', 'contains']).optional(),
+  value: z.string().max(512),
+});
+export type Condition = z.infer<typeof condition>;
 const binding = z.discriminatedUnion('kind', [
   z.strictObject({
     kind: z.literal('record'),
@@ -107,7 +114,14 @@ const binding = z.discriminatedUnion('kind', [
     limit: z.int().min(1).max(100),
     sort: column.optional(),
     order: z.enum(['asc', 'desc']).optional(),
-    filter: z.strictObject({ field: column, value: z.string().max(512) }).optional(),
+    filter: condition
+      .extend({
+        and: z
+          .array(condition)
+          .max(filterLimit - 1)
+          .optional(),
+      })
+      .optional(),
     searchable: z.boolean().optional(),
     sortable: z.boolean().optional(),
     paginate: z.boolean().optional(),

@@ -1,8 +1,10 @@
+import { openChoices, closeChoices, choiceKey } from './choices.js';
 // Public site API. This module is also distributed with exported sites.
 const russian = () => typeof document !== 'undefined' && document.documentElement.lang === 'ru';
 
 const messages = new Map([
-  ['Expected a filter column and an equality value', 'Проверьте колонку и значение фильтра'],
+  ['Invalid filter conditions', 'Проверьте колонки и условия фильтра'],
+  ['Invalid filter operator', 'Выберите подходящее сравнение для колонки'],
   ['Invalid filter value', 'Проверьте значение фильтра'],
   ['Invalid sort column or order', 'Проверьте колонку и направление сортировки'],
   ['Backend disconnected', 'Бэкенд отключён'],
@@ -111,25 +113,44 @@ export function watchRows({ site, table, query, controls, toolbar, pager, render
     };
     toolbar.append(search);
   }
+  let sortButton;
   if (options.has('order')) {
-    const select = document.createElement('select');
     const column = params.get('sort') || 'id';
-    select.setAttribute('aria-label', labels('Sort by ', 'Сортировать по ') + column);
-    for (const [value, name] of [
-      ['asc', labels('Ascending', 'По возрастанию')],
-      ['desc', labels('Descending', 'По убыванию')],
-    ]) {
-      const option = document.createElement('option');
-      option.value = value;
-      option.textContent = column + ' · ' + name;
-      select.append(option);
+    const items = ['asc', 'desc'].map((value, i) => ({
+      value,
+      label:
+        column + ' · ' + (i ? labels('Descending', 'По убыванию') : labels('Ascending', 'По возрастанию')),
+    }));
+    const selected = () => params.get('order') || 'desc';
+    function open(key = '') {
+      openChoices(
+        sortButton,
+        items,
+        selected(),
+        (value) => {
+          params.set('order', value);
+          sortButton.firstChild.textContent = items.find((v) => v.value === value).label;
+          restart();
+        },
+        key,
+      );
     }
-    select.value = params.get('order') || 'desc';
-    select.onchange = () => {
-      params.set('order', select.value);
-      restart();
+    sortButton = button('', () => open());
+    sortButton.className = 'pk-choice';
+    sortButton.setAttribute('role', 'combobox');
+    sortButton.setAttribute('aria-haspopup', 'listbox');
+    sortButton.setAttribute('aria-expanded', 'false');
+    sortButton.setAttribute('aria-label', labels('Sort by ', 'Сортировать по ') + column);
+    const caption = document.createElement('span');
+    caption.textContent = items.find((v) => v.value === selected()).label;
+    sortButton.append(caption);
+    sortButton.onkeydown = (e) => {
+      if (choiceKey(e)) {
+        e.preventDefault();
+        open(e.key);
+      }
     };
-    toolbar.append(select);
+    toolbar.append(sortButton);
   }
   if (options.has('page')) {
     previous = button(labels('Previous', 'Назад'), () => {
@@ -186,6 +207,7 @@ export function watchRows({ site, table, query, controls, toolbar, pager, render
     clearTimeout(timer);
     request.abort();
     window.removeEventListener('pk:submitted', refresh);
+    if (sortButton) closeChoices(sortButton);
     toolbar?.replaceChildren();
     pager?.replaceChildren();
   };
@@ -197,6 +219,17 @@ export async function sendForm(site, table, form) {
   for (const input of form.querySelectorAll('[data-column]')) {
     if (input.disabled) continue;
     const key = input.dataset.column;
+    if (!input.validity.valid) {
+      input.focus();
+      const reason = input.validity.valueMissing
+        ? ru
+          ? 'Заполните поле'
+          : 'Required field'
+        : ru
+          ? 'Проверьте значение'
+          : 'Invalid value';
+      throw Error(reason + ' · ' + key);
+    }
     if (Object.hasOwn(values, key)) throw Error((ru ? 'Повтор колонки: ' : 'Duplicate column: ') + key);
     if (input.value !== '') values[key] = parseValue(input.dataset.kind, input.value);
   }

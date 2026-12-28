@@ -7,6 +7,9 @@ import { newPage } from '../src/utils/projects.ts';
 
 const source = (name) => readFileSync(new URL('../src/export/' + name, import.meta.url), 'utf8');
 const sources = {
+  choices: source('choices.js'),
+  calendar: source('calendar.js'),
+  calendarCSS: source('calendar.css'),
   visitor: source('visitor.js'),
   motion: source('motion.js'),
   listCSS: source('lists.css'),
@@ -140,4 +143,30 @@ test('catalog options validate, encode literal filters and keep older bindings c
     hero.binding = { ...b, ...change };
     assert.equal(projectSchema.safeParse(p).success, false);
   }
+});
+test('multiple filters preserve pair order, reject extra conditions and check all values', () => {
+  const p = starter(),
+    home = p.pages[0],
+    hero = home.nodes[0];
+  const binding = { kind: 'list', table: 'products', limit: 10, filter: { field: 'name', value: 'A&B' } };
+  hero.binding = binding;
+  assert.equal(listSource(binding).query, '?limit=10&filter=name&eq=A%26B');
+  const extra = [
+    { field: 'score', op: 'gte', value: '1' },
+    { field: 'score', op: 'lte', value: '10' },
+  ];
+  binding.filter.and = extra;
+  assert.ok(projectSchema.safeParse(p).success);
+  const params = new URLSearchParams(listSource(binding).query);
+  assert.deepEqual(params.getAll('filter'), ['name', 'score', 'score']);
+  assert.deepEqual(params.getAll('eq'), ['A&B', '1', '10']);
+  assert.deepEqual(params.getAll('op'), ['eq', 'gte', 'lte']);
+  extra[1].value = '';
+  assert.ok(checkSite(p, home, hero, (en) => en).some((issue) => issue.message === 'Enter a filter value'));
+  extra[1].op = 'unknown';
+  assert.equal(projectSchema.safeParse(p).success, false);
+  binding.filter.and = Array(5).fill(extra[0]);
+  assert.ok(projectSchema.safeParse(p).success);
+  binding.filter.and.push(extra[0]);
+  assert.equal(projectSchema.safeParse(p).success, false);
 });

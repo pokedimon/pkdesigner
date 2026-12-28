@@ -1,3 +1,4 @@
+import { calendarEvent } from './calendar.js';
 // Runs in the exported HTML site, including when opened from a local folder.
 import { imageSource, watchRows, sendForm } from './visitor.js';
 
@@ -38,6 +39,8 @@ for (const template of document.querySelectorAll('template[data-table]')) {
 }
 
 for (const form of document.querySelectorAll('form[data-table]')) {
+  form.addEventListener('click', calendarEvent, true);
+  form.addEventListener('keydown', calendarEvent, true);
   const status = form.querySelector('[role=status]');
   form.addEventListener('submit', async (e) => {
     e.preventDefault();

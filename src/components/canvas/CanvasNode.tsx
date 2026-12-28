@@ -135,12 +135,13 @@ function RenderedNode({ node: n, width, passive = false, parentLocked = false, r
         : input
           ? input.type === 'integer'
             ? 'number'
-            : input.type === 'boolean'
+            : input.type === 'boolean' || input.type === 'date'
               ? 'text'
               : input.type
           : n.tag === 'button' && n.action
             ? 'button'
             : a.type,
+    'data-pk-date': input?.type === 'date' ? '' : undefined,
     pattern: input?.type === 'boolean' ? 'true|false' : undefined,
     placeholder: a.placeholder,
     rows: a.rows ? Number(a.rows) : undefined,

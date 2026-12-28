@@ -388,7 +388,7 @@ function Layer({
           onClick={(e) => m.select(n.id, e.shiftKey)}
         >
           <Icon />
-          <span title={n.name}>{n.name}</span>
+          <span data-tip={n.name}>{n.name}</span>
         </button>
         <Button
           disabled={parentLocked}

@@ -1,3 +1,4 @@
+import { Choice } from './common/Choice';
 import { useMemo, useState } from 'react';
 import { FileCode2, FileArchive, Copy, Check, Folder, Braces, Files, Layers } from 'lucide-react';
 import { useEditor } from '../context/useEditor';
@@ -92,12 +93,12 @@ export default function Code() {
         <div className="spacer" />
         <label className="row">
           {layer ? <Layers /> : <Files />}
-          <select
+          <Choice
             aria-label={t('Export scope', 'Область экспорта')}
             disabled={busy}
             value={layer ? 'layer' : 'all'}
-            onChange={(e) => {
-              select(e.target.value === 'layer');
+            onChange={(next) => {
+              select(next === 'layer');
               reset();
             }}
           >
@@ -107,7 +108,7 @@ export default function Code() {
             <option value="layer" disabled={!selected || selected.isHidden}>
               {t('Selected layer', 'Выбранный слой')} {selected ? '· ' + selected.name : ''}
             </option>
-          </select>
+          </Choice>
         </label>
       </div>
       {issues.length > 0 && (

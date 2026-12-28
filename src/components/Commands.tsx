@@ -1,3 +1,4 @@
+import { ColorPickerInput } from './common/ColorPickerInput';
 import { version } from '../../package.json';
 import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 import { CodeXml, Download, Folder, Plus, RotateCcw, Keyboard, History } from 'lucide-react';
@@ -27,7 +28,7 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
   const close = () => show(null);
   useLayoutEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (dialog || (e.target instanceof Element && e.target.closest('dialog'))) return;
+      if (e.defaultPrevented || dialog || (e.target instanceof Element && e.target.closest('dialog'))) return;
       const ctrl = e.ctrlKey || e.metaKey,
         k = e.code.replace(/^Key/, '');
       if (e.key === 'Escape') {
@@ -42,7 +43,12 @@ export function Commands({ settings }: { settings: React.ReactNode }) {
         store.save();
         return;
       }
-      if (m.preview || /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName)) return;
+      if (
+        (e.target instanceof Element && e.target.closest('[role="combobox"]')) ||
+        m.preview ||
+        /INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName)
+      )
+        return;
       const name = commands.find(
         (c) =>
           c[3] ===
@@ -430,15 +436,15 @@ function Devices() {
           <RotateCcw />
         </Button>
       </div>
-      <label className="row">
+      <div className="row">
         {t('Workspace', 'Фон')}
-        <input
-          type="color"
+        <ColorPickerInput
+          label={t('Workspace color', 'Цвет фона рабочей области')}
           value={m.background || '#eef0f4'}
-          onChange={(e) => m.setBackground(e.target.value)}
+          onChange={m.setBackground}
         />
         <Button onClick={() => m.setBackground('')}>{t('Reset', 'Сбросить')}</Button>
-      </label>
+      </div>
       <Button
         className="primary"
         disabled={![w, h].every((v) => Number.isInteger(v) && v >= 240 && v <= 3840)}

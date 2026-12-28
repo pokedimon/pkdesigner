@@ -1,3 +1,5 @@
+import { useConfirm } from '../../context/confirmation';
+import { Choice } from '../common/Choice';
 import { useRef, useState, lazy, Suspense } from 'react';
 import {
   Component,
@@ -139,25 +141,25 @@ function Properties() {
             >
               {hide ? <EyeOff /> : <Eye />}
             </Button>
-            <select
+            <Choice
               aria-label={t('Tag', 'Тег')}
               value={n.tag}
-              onChange={(e) => m.update(n.id, { tag: e.target.value as SupportedTag })}
+              onChange={(next) => m.update(n.id, { tag: next as SupportedTag })}
             >
               {(isContainer(n) ? containers : isText(n) ? texts : ['input', 'textarea', 'img'])
                 .filter((tag) => !['header', 'footer'].includes(tag) || tag === n.tag)
                 .map((tag) => (
                   <option key={tag}>{tag}</option>
                 ))}
-            </select>
+            </Choice>
           </div>
         </div>
         <div className="line">
           <span>{m.fluid ? m.styleWidth + ' px' : width === 1440 ? t('Base', 'База') : width + ' px'}</span>
-          <select
+          <Choice
             aria-label={t('State', 'Состояние')}
             value={state}
-            onChange={(e) => m.setState(states[e.target.selectedIndex])}
+            onChange={(next) => m.setState(next as typeof state)}
           >
             {states.map((s) => (
               <option key={s} value={s}>
@@ -173,7 +175,7 @@ function Properties() {
                 )}
               </option>
             ))}
-          </select>
+          </Choice>
         </div>
       </div>
       {(n.componentId || n.styleId) && (
@@ -281,10 +283,10 @@ function Properties() {
         )}
         {['a', 'button'].includes(n.tag) && (
           <>
-            <select
+            <Choice
               aria-label={t('Link to', 'Переход')}
               value={n.attributes.page ?? ''}
-              onChange={(e) => attr('page', e.target.value)}
+              onChange={(next) => attr('page', next)}
             >
               <option value="">{t('Link to…', 'Переход…')}</option>
               {project.pages.map((q) => (
@@ -292,7 +294,7 @@ function Properties() {
                   {q.name}
                 </option>
               ))}
-            </select>
+            </Choice>
             {n.attributes.page && !project.pages.some((q) => q.id === n.attributes.page) && (
               <Button className="danger" onClick={() => attr('page', '')}>
                 {t('Clear broken link', 'Удалить нерабочую ссылку')}
@@ -319,6 +321,7 @@ function Properties() {
   );
 }
 function PageSettings() {
+  const ask = useConfirm();
   const m = useEditor(),
     { project: p, page: q, t, store } = m;
   const [draft, setPath] = useState<string>();
@@ -383,8 +386,19 @@ function PageSettings() {
       <Button
         className="danger"
         disabled={p.home === q.id}
-        onClick={() => {
-          if (!confirm(t('Delete this page?', 'Удалить страницу?'))) return;
+        onClick={async () => {
+          if (
+            !(await ask({
+              title: t('Delete page?', 'Удалить страницу?'),
+              detail: t(
+                'Remove “' + q.name + '” and its layers? Check links to this page after deletion.',
+                'Удалить «' + q.name + '» вместе со слоями? После удаления проверьте ссылки на страницу.',
+              ),
+              action: t('Delete page', 'Удалить страницу'),
+              danger: true,
+            }))
+          )
+            return;
           store.edit((project) => ({ ...project, pages: project.pages.filter((a) => a.id !== q.id) }));
           m.visit(p.home);
         }}

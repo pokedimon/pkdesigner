@@ -92,8 +92,24 @@ class SiteTest(unittest.TestCase):
             data = self.send("GET", self.path + f"?filter={column}&eq={value}", 200, public=True)
             self.assertEqual(data["total"], total)
 
+    def test_combined_filters(self):
+        for sku, price in enumerate([20, 25.5, 28, 33, 40]):
+            self.send("POST", self.path, 201, dict(ITEM, price=price, sku=sku))
+        query = ("?filter=title&op=contains&eq=зЕр&filter=price&op=gte&eq=25.5"
+                 "&filter=price&op=lte&eq=33&filter=sku&op=ne&eq=2&order=asc&limit=1")
+        self.send("PATCH", self.schema, 200, {"readable": True})
+        result = self.send("GET", self.path + query, 200, public=True)
+        self.assertEqual(result["total"], 2)
+        self.assertEqual(result["items"][0]["price"], 25.5)
+        result = self.send("GET", self.path + query + "&offset=1", 200, public=True)
+        self.assertEqual(result["items"][0]["price"], 33)
+        result = self.send("GET", self.path + query + "&q=река", 200, public=True)
+        self.assertEqual(result["total"], 0)
+
     def test_invalid_filter(self):
-        for query in ["filter=title", "eq=1", "filter=unknown&eq=0", "filter=available&eq=not_bool",
+        for query in ["filter=title&op=gte&eq=a", "filter=id&op=contains&eq=1", "op=eq",
+                      "filter=title&eq=hi&op=unknown", "filter=id&eq=1&op=eq&filter=sku&eq=1",
+                      "filter=title&eq=a&eq=b", "&".join(["filter=id&eq=1"] * 7), "filter=title", "eq=1", "filter=unknown&eq=0", "filter=available&eq=not_bool",
                       "filter=sku&eq=3.5", "filter=price&eq=NaN", "filter=id&eq=999999999999999999999"]:
             self.send("GET", self.path + "?" + query, 400)
 

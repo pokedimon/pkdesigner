@@ -107,7 +107,7 @@ export function LayoutControls({ css }: { css: ElementStyles }) {
                 <button
                   key={i}
                   aria-pressed={active}
-                  title={t(
+                  aria-label={t(
                     ['Top', 'Middle', 'Bottom'][y] + ' · ' + ['Left', 'Center', 'Right'][x],
                     ['Верх', 'Середина', 'Низ'][y] + ' · ' + ['Слева', 'По центру', 'Справа'][x],
                   )}

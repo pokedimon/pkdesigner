@@ -1,7 +1,8 @@
+import { Confirmations } from './components/common/Confirmations';
 import { colorVariables } from './utils/kit';
 import { version } from '../package.json';
-import { Backend } from './components/backend/Backend';
-import { useEffect, useState, useRef, type ReactNode } from 'react';
+
+import { lazy, Suspense, useEffect, useState, useRef, type ReactNode } from 'react';
 import {
   Moon,
   Sun,
@@ -26,6 +27,7 @@ import { Button } from './components/common/UI';
 import type { Workspace } from './types/editor';
 import { locked } from './utils/treeUtils';
 
+const Backend = lazy(() => import('./components/backend/Backend'));
 function usePreference(key: string, initial: string) {
   const [value, set] = useState(() => localStorage.getItem('pk:' + key) ?? initial);
   return [
@@ -68,14 +70,14 @@ export default function App({ initial }: { initial: Workspace }) {
   );
   const props = { store, t, notify, settings };
   return (
-    <>
+    <Confirmations t={t}>
       {store.item ? <Editor key={store.item.project.id} {...props} /> : <Dashboard {...props} />}
       {message && (
         <div role="status" className="toast">
           {message}
         </div>
       )}
-    </>
+    </Confirmations>
   );
 }
 function Editor({
@@ -94,7 +96,15 @@ function Editor({
   return (
     <EditorContext.Provider value={m}>
       {backend ? (
-        <Backend close={() => openBackend(false)} />
+        <Suspense
+          fallback={
+            <div className="toast" role="status">
+              {t('Loading…', 'Загрузка…')}
+            </div>
+          }
+        >
+          <Backend close={() => openBackend(false)} />
+        </Suspense>
       ) : (
         <div className="app" style={colorVariables(m.project) as React.CSSProperties}>
           <Header settings={settings} openBackend={() => openBackend(true)} />
@@ -173,7 +183,10 @@ function Panel({ side, children }: { side: 'left' | 'right'; children: ReactNode
       <div className="dockStrip row">
         <button
           className="panelGrip row"
-          title={t('Drag panel · Double click to dock', 'Перетащите панель · Двойной щелчок для закрепления')}
+          aria-label={t(
+            'Drag panel · Double click to dock',
+            'Перетащите панель · Двойной щелчок для закрепления',
+          )}
           onDoubleClick={() => move('')}
           onPointerDown={(e) => {
             if (e.button !== 0 || innerWidth <= 940) return;
